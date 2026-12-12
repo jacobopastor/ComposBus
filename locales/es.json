@@ -123,7 +123,6 @@
   "info.owner": "Mantengo ComposBus con el usuario de GitHub @jacobopastor. Es un proyecto personal e independiente, sin ánimo de lucro, con código fuente público y sin publicidad ni seguimiento de usuarios.",
   "info.contact": "Contacto y derechos",
   "info.access": "Como responsable del proyecto, no tengo acceso a ningún dato sobre tu uso de ComposBus, incluida tu ubicación, las paradas que consultas, tus favoritos o los trayectos que buscas. Si me contactas, podré ver tu perfil y la información que compartas conmigo.",
-  "info.rights": "Puedes contactar conmigo por GitHub o LinkedIn para consultas o para ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad cuando proceda. Puedes reclamar ante la Agencia Española de Protección de Datos (AEPD).",
-  "info.public": "Los mensajes de GitHub Issues son públicos. No incluyas datos personales, ubicaciones ni detalles de tus viajes. Si necesitas privacidad, solicita primero un canal privado sin explicar tu caso.",
-  "info.issues": "Abrir una incidencia pública en GitHub ↗"
+  "info.rights": "Puedes contactar conmigo por LinkedIn para consultas o para ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad cuando proceda. Puedes reclamar ante la Agencia Española de Protección de Datos (AEPD).",
+  "info.linkedin": "Escríbeme por LinkedIn ↗"
 }
