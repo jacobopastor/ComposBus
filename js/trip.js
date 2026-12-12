@@ -1,6 +1,7 @@
+import {showPosition, clearBoarding} from './map.js';
 // Cache only complete route sequences for the current page session.
 const routes = new Map();
-async function paths(provider, line) {
+export async function paths(provider, line) {
   if (!routes.has(line)) {
     const request = (async () => {
       const result = await provider.getPaths(line);
@@ -29,13 +30,34 @@ export async function describe(provider, stop, arrivals, pool) {
   });
 }
 
-export function planner(state, find, distance, pool, center) {
+export function stopList(stops, title) {
+  const block = document.createElement('div');
+  block.className = 'itinerary';
+  const heading = document.createElement('strong');
+  heading.textContent = title + ' · ' + stops.length;
+  block.append(heading);
+  const list = document.createElement('ol');
+  for (const stop of stops) {
+    const item = document.createElement('li');
+    item.textContent = stop.name + ' · ' + stop.code.padStart(3, '0');
+    list.append(item);
+  }
+  block.append(list);
+  return block;
+}
+
+export function planner(state, find, distance, pool) {
   const el = id => document.getElementById(id);
   const t = key => state.translate('trip.' + key);
   const input = el('origin');
   const search = el('stop-search');
   let goal, origin, revision = 0, timer;
-  function reset() {
+  let expanded;
+  function reset(refresh = false) {
+    if (!refresh) {
+      expanded = null;
+      clearBoarding();
+    }
     clearTimeout(timer);
     revision++;
     el('routes').replaceChildren();
@@ -91,11 +113,12 @@ export function planner(state, find, distance, pool, center) {
     navigator.geolocation.getCurrentPosition(position => {
       if (id !== revision) return;
       origin = position.coords;
+      showPosition(origin, state.translate('route.you'));
       calculate();
     }, fail, {timeout: 10000, maximumAge: 30000});
   };
   async function calculate() {
-    reset();
+    reset(true);
     const id = revision;
     const target = goal, start = origin;
     const status = el('notice');
@@ -116,7 +139,7 @@ export function planner(state, find, distance, pool, center) {
             const valid = onward(all, stop.id).every(({stops:route}) =>
               route.findLastIndex(s => s.id === target.id) > route.findIndex(s => s.id === stop.id));
             candidates.set(key, {stop, line:line.id, meters, walk:Math.ceil(meters / 75),
-              hops:end-index, valid, terminal:name.replace(/\s+[-–]\s+/g, ' → ')});
+              middle:path.slice(index+1,end), hops:end-index, valid, terminal:name.replace(/\s+[-–]\s+/g, ' → ')});
           });
         }
       } catch { failed = true; }
@@ -142,9 +165,19 @@ export function planner(state, find, distance, pool, center) {
     const score = row => row.time ? row.time / 60000 + row.hops * 2 : 1e12 + row.meters;
     status.textContent = (rows.length ? t('hint') : t('empty')) + (failed ? ' ' + t('partial') : '');
     for (const row of rows.filter(r => stops.includes(r.stop.id)).sort((a,b) => score(a)-score(b))) {
+      const key = row.line + '/' + row.stop.id;
+      const list = stopList(row.middle, state.translate('route.middle'));
       const card = button(el('routes'), row.line + ' · ' + row.stop.name + ' (' + row.stop.code.padStart(3, '0') + ')', () => {
-        center(row.stop.longitude, row.stop.latitude, 17);
-        el('map').scrollIntoView({block:'center'});
+        const open = list.hidden;
+        expanded = open ? key : null;
+        for (const other of el('routes').querySelectorAll('button')) {
+          other.setAttribute('aria-expanded', String(open && other === card));
+          other.nextElementSibling.hidden = other !== card || !open;
+        }
+        if (open) {
+          showPosition(start, start.name || state.translate('route.you'), row.stop);
+          if (matchMedia('(max-width:900px)').matches) el('map').scrollIntoView({block:'center'});
+        } else clearBoarding();
       });
       const detail = document.createElement('span');
       detail.textContent = Math.round(row.meters) + ' m · ≈ ' + row.walk + ' min ' + t('walk') +
@@ -153,6 +186,9 @@ export function planner(state, find, distance, pool, center) {
       time.textContent = row.time ? new Date(row.time).toLocaleTimeString(state.locale,
         {timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}) : t('none');
       card.append(detail, time);
+      list.hidden = expanded !== key;
+      card.setAttribute('aria-expanded', String(!list.hidden));
+      card.after(list);
     }
     if (rows.length || failed) timer = setTimeout(() => {
       if (!document.hidden) calculate();

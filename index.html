@@ -108,6 +108,7 @@
                 </button>
               </div>
               <div id="selected-stop-lines" class="stop-lines" aria-label="Líneas"></div>
+              <div id="onward" aria-live="polite"></div>
               <div class="arrivals-section">
                 <div class="arrivals-heading">
                   <h3 data-i18n="arrivals.title">Próximas llegadas</h3>
@@ -146,6 +147,7 @@
               <select id="beta-direction" aria-label="Sentido" disabled><option value="" data-i18n="beta.selectDirection">Elige un sentido</option></select>
               <button id="beta-refresh" type="button" class="refresh-button" data-i18n="beta.refresh">Actualizar posiciones</button>
             </div>
+            <details id="full-route" hidden><summary data-i18n="route.all"></summary><div></div></details>
             <p id="beta-status" class="beta-status" role="status" aria-live="polite" data-i18n="beta.waitingCopy">El seguimiento se activará cuando estén disponibles las rutas, las secuencias de paradas y las predicciones de llegada.</p>
             <ol id="beta-position-list" class="beta-position-list"></ol>
             <div id="beta-empty" class="beta-empty" hidden><span class="beta-route-icon" aria-hidden="true">A · · B</span><strong data-i18n="beta.waitingTitle">Esperando datos verificados</strong><p data-i18n="beta.waitingCopy">El seguimiento se activará cuando estén disponibles las rutas, las secuencias de paradas y las predicciones de llegada.</p></div>

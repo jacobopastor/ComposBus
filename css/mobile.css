@@ -120,3 +120,16 @@
 :root[data-theme=dark] .maplibregl-ctrl-group button span { filter:invert(1); }
 
 @media (max-width:350px) { .brand,.topbar-tools { gap:6px; } .brand-name { font-size:18px; } }
+
+.stop-line-chip,.arrival-line { display:inline-flex; align-items:center; gap:5px; min-height:36px; border:1px solid var(--line); font-size:12px; }
+.stop-line-chip::after,#routes button::after,.arrival-line::after { content:' ▾'; }
+.stop-line-chip[aria-expanded=true]::after,#routes button[aria-expanded=true]::after { content:' ▴'; }
+.stop-line-chip[aria-expanded=true],#routes button[aria-expanded=true] { border-color:var(--sage-dark); background:var(--paper-deep); }
+.itinerary { padding:12px; font-size:13px; overflow-wrap:anywhere; }
+.itinerary ol { max-height:32dvh; overflow-y:auto; margin:6px 0 0; padding:0 0 0 28px; }
+.itinerary li { padding:6px 8px; border-left:2px solid var(--sage); }
+.itinerary li::marker { color:var(--sage-dark); }
+#full-route summary { cursor:pointer; padding:12px 0; font-weight:600; }
+.journey-pin { z-index:5; pointer-events:none; width:19px; height:19px; border:3px solid white; border-radius:50%; background:#176afa; box-shadow:0 0 0 8px #176afa40,0 1px 5px #0007; }
+.manual-origin { border-radius:5px; }
+.boarding-pin { z-index:4; width:32px; height:32px; border:5px solid #e65117; background:transparent; box-shadow:0 0 0 2px white,0 1px 6px #0008; }

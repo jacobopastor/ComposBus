@@ -92,5 +92,9 @@
   "trip.partial": "Faltan datos de algunas líneas.",
   "trip.walk": "a pie",
   "trip.check": "Confirma el sentido",
-  "trip.none": "Sin previsión alcanzable"
+  "trip.none": "Sin previsión alcanzable",
+  "route.all": "Todas las paradas",
+  "route.middle": "Paradas intermedias",
+  "route.you": "Tu ubicación",
+  "route.end": "Sin paradas posteriores"
 }

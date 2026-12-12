@@ -82,3 +82,38 @@ export function renderEstimatedBusMarkers(positions, onSelect = () => {}) {
   });
 }
 
+
+let positionPin, boardingPin;
+export function clearBoarding() {
+  boardingPin?.remove();
+  boardingPin = null;
+  if (positionPin?.getElement().classList.contains('manual-origin')) positionPin.remove();
+}
+
+export function showPosition(point, label, boarding = null) {
+  if (!mapInstance) return;
+  positionPin?.remove();
+  clearBoarding();
+  const here = [point.longitude, point.latitude];
+  function pin(coords, style, text) {
+    const element = document.createElement('span');
+    element.className = 'journey-pin ' + style;
+    element.title = text;
+    element.setAttribute('role', 'img');
+    element.setAttribute('aria-label', text);
+    return new maplibreModule.Marker({element}).setLngLat(coords).addTo(mapInstance);
+  }
+  positionPin = pin(here, point.id ? 'manual-origin' : 'gps-origin', label);
+  if (!boarding) return centerMap(...here, 15);
+  const there = [boarding.longitude, boarding.latitude];
+  boardingPin = pin(there, 'boarding-pin', boarding.name);
+  mapInstance.stop();
+  if (here.every((v,i) => v === there[i])) return centerMap(...here, 17);
+  // Normalize both axes regardless of which side of the stop the user is on.
+  const bounds = new maplibreModule.LngLatBounds().extend(here).extend(there);
+  mapInstance.resize();
+  const canvas = mapInstance.getContainer();
+  const padding = Math.min(60, Math.floor(Math.min(canvas.clientWidth, canvas.clientHeight) / 4));
+  mapInstance.fitBounds(bounds, {padding, maxZoom: 17, bearing: 0, pitch: 0, animate: false});
+  mapInstance.triggerRepaint();
+}

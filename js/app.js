@@ -1,6 +1,6 @@
-import { planner, describe } from './trip.js';
+import { planner, describe, paths, stopList } from './trip.js';
 import { APP_CONFIG } from './config.js';
-import { createMap, centerMap, renderStopMarkers, renderEstimatedBusMarkers } from './map.js';
+import { showPosition, createMap, centerMap, renderStopMarkers, renderEstimatedBusMarkers } from './map.js';
 import { findStops, getFavouriteIds, toggleFavourite, saveLastSelectedStop, getLastSelectedStop } from './stops.js';
 import { getActiveProvider } from './api/registry.js';
 import { applyTranslations, loadLocale } from './i18n.js';
@@ -162,7 +162,35 @@ function setFavouriteButton() {
   button.title = state.translate(active ? 'panel.removeFavourite' : 'panel.addFavourite');
 }
 
+async function toggleLine(chip, line, stop) {
+  const panel = document.getElementById('onward');
+  const open = chip.getAttribute('aria-expanded') !== 'true';
+  document.querySelectorAll('.stop-line-chip').forEach(node => node.setAttribute('aria-expanded', 'false'));
+  panel.replaceChildren();
+  if (!open) return;
+  chip.setAttribute('aria-expanded', 'true');
+  const body = document.createElement('div');
+  panel.append(body);
+  await fillOnward(body, line.id, stop);
+}
+
+async function fillOnward(body, lineId, stop) {
+  body.textContent = state.translate('trip.loading');
+  try {
+    const routes = await paths(state.provider, lineId);
+    body.replaceChildren();
+    for (const route of routes) {
+      const index = route.stops.findIndex(item => item.id === stop.id);
+      if (index >= 0 && index < route.stops.length - 1) {
+        body.append(stopList(route.stops.slice(index + 1), route.name));
+      }
+    }
+    if (!body.childElementCount) body.textContent = state.translate('route.end');
+  } catch { body.textContent = state.translate('trip.partial'); }
+}
+
 function renderSelectedStop(stop) {
+  document.getElementById('onward').replaceChildren();
   document.getElementById('selected-stop-name').textContent = stop.name;
   document.getElementById('selected-stop-code').textContent = stop.code || stop.id;
   const lines = document.getElementById('selected-stop-lines');
@@ -170,7 +198,10 @@ function renderSelectedStop(stop) {
   lines.setAttribute('aria-label', state.translate('panel.lines'));
   if (stop.lines.length) {
     stop.lines.forEach(line => {
-      const chip = document.createElement('span');
+      const chip = document.createElement('button');
+      chip.setAttribute('aria-controls', 'onward');
+      chip.setAttribute('aria-expanded', 'false');
+      chip.onclick = () => toggleLine(chip, line, stop);
       chip.className = 'stop-line-chip';
       chip.textContent = line.name;
       chip.title = line.id;
@@ -244,13 +275,15 @@ function formatArrivalTime(timestamp) {
 
 function renderArrivals(payload) {
   const list = document.getElementById('arrival-list');
-  list.replaceChildren();
+  const previous = new Map([...list.children].map(row => [row.dataset.key, row]));
+  const next = [];
   if (!payload || !Array.isArray(payload.arrivals)) throw new TypeError('The provider returned an invalid arrival response.');
 
   const fetchedAt = parseTimestamp(payload.fetchedAt);
   const now = Date.now();
   if (!Number.isFinite(fetchedAt) || fetchedAt > now + MAX_CLOCK_SKEW_MS) throw new TypeError('The provider returned an invalid fetch timestamp.');
   if (now - fetchedAt > MAX_ARRIVAL_AGE_MS) {
+    list.replaceChildren();
     setArrivalStatus('arrivals.stale');
     document.getElementById('panel-status').textContent = state.translate('panel.dataStale');
     return;
@@ -261,6 +294,7 @@ function renderArrivals(payload) {
     if (!Number.isFinite(arrivalAt)) return null;
     return {
       arrivalAt,
+      lineId: item.lineId || item.lineName,
       lineName: String(item.lineName ?? item.lineId ?? '').trim(),
       destination: String(item.destination ?? '').trim(),
       source: item.source === 'realtime' || item.source === 'scheduled' ? item.source : 'unknown'
@@ -270,9 +304,26 @@ function renderArrivals(payload) {
   if (!arrivals.length) {
     setArrivalStatus('arrivals.none');
   } else {
+    const counts = new Map();
+    const stop = state.selectedStop;
     arrivals.forEach(arrival => {
-      const row = document.createElement('li');
+      const occurrence = counts.get(arrival.lineId) || 0;
+      counts.set(arrival.lineId, occurrence + 1);
+      const key = JSON.stringify([stop.id, arrival.lineId, occurrence, state.locale]);
+      const row = previous.get(key) || document.createElement('li');
+      row.dataset.key = key;
       row.className = 'arrival-row';
+      let summary = row.querySelector('summary');
+      if (!summary) {
+        const details = document.createElement('details');
+        summary = document.createElement('summary');
+        const body = document.createElement('div');
+        details.append(summary, body);
+        details.ontoggle = () => {
+          if (details.open && !body.childElementCount) fillOnward(body, arrival.lineId, stop);
+        };
+        row.append(details);
+      }
       const line = document.createElement('span');
       line.className = 'arrival-line';
       line.textContent = arrival.lineName || state.translate('arrivals.lineUnknown');
@@ -289,13 +340,17 @@ function renderArrivals(payload) {
       const source = document.createElement('span');
       source.className = 'arrival-source';
       source.textContent = state.translate('arrivals.source.' + arrival.source);
-      row.append(line, destination, time, relative, source);
-      list.append(row);
+      summary.replaceChildren(line, destination, time, source, relative);
+      next.push(row);
     });
     setArrivalStatus('arrivals.updated', {
       time: new Intl.DateTimeFormat(state.locale === 'en' ? 'en-GB' : state.locale + '-ES', { hour: '2-digit', minute: '2-digit' }).format(fetchedAt)
     });
   }
+  for (const row of previous.values()) if (!next.includes(row)) row.remove();
+  next.forEach((row, i) => {
+    if (list.children[i] !== row) list.insertBefore(row, list.children[i] || null);
+  });
   document.getElementById('panel-status').textContent = state.translate('panel.dataCurrent');
 }
 
@@ -326,7 +381,8 @@ async function loadArrivals() {
 
   const controller = new AbortController();
   state.arrivalController = controller;
-  list.replaceChildren();
+  if (list.dataset.stop !== stop.id) list.replaceChildren();
+  list.dataset.stop = stop.id;
   setArrivalStatus('arrivals.loading');
   try {
     const payload = await state.provider.getArrivals(stop.id, { signal: controller.signal });
@@ -336,6 +392,7 @@ async function loadArrivals() {
     if (!controller.signal.aborted && request === state.arrivalRequest) renderArrivals(payload);
   } catch (error) {
     if (controller.signal.aborted || request !== state.arrivalRequest) return;
+    list.replaceChildren();
     setArrivalStatus('arrivals.unavailable');
     document.getElementById('panel-status').textContent = state.translate('panel.dataUnavailable');
   } finally {
@@ -516,13 +573,14 @@ async function loadBetaDirections() {
   const directionSelect = document.getElementById('beta-direction');
   const line = state.betaLines.find(item => item.id === lineSelect.value);
   directionSelect.replaceChildren();
+  document.getElementById('full-route').hidden = true;
   directionSelect.disabled = true;
   document.getElementById('beta-position-list').replaceChildren();
   renderEstimatedBusMarkers([]);
   if (!line) return;
   setBetaStatus('beta.loading');
   try {
-    const directions = await state.provider.getDirections(line.id, { signal: controller.signal });
+    const directions = (await paths(state.provider, line.id)).map((route,i) => ({...route, id:String(i)}));
     if (controller.signal.aborted || request !== state.betaRequest) return;
     state.betaDirections = directions;
     directions.forEach(direction => {
@@ -560,7 +618,15 @@ async function loadBetaPositions() {
   if (!line || !routeId || !state.provider) return;
   setBetaStatus('beta.loading');
   try {
-    const routeStops = await state.provider.getRoute(routeId, { signal: controller.signal });
+    const direction = state.betaDirections.find(item => item.id === routeId);
+    const routeStops = direction.stops;
+    const full = document.getElementById('full-route');
+    if (full.dataset.route !== line.id + '/' + routeId || full.hidden) {
+      full.dataset.route = line.id + '/' + routeId;
+      full.querySelector('div').replaceChildren(stopList(routeStops, direction.name));
+      full.hidden = false;
+      full.open = true;
+    }
     if (controller.signal.aborted || request !== state.betaRequest || state.activeTab !== 'buses') return;
     const arrivalsByStop = await mapWithLimit(routeStops, APP_CONFIG.data.maxConcurrentRequests, async stop => {
       try {
@@ -631,7 +697,7 @@ function connectControls() {
     if (!navigator.geolocation) return announce(state.translate('location.unsupported'));
     navigator.geolocation.getCurrentPosition(
       position => {
-        centerMap(position.coords.longitude, position.coords.latitude, 15);
+        showPosition(position.coords, state.translate('route.you'));
         announce(state.translate('location.centered'));
       },
       () => announce(state.translate('location.denied')),
@@ -661,7 +727,7 @@ async function registerServiceWorker() {
   } catch { /* Offline installation is optional. */ }
 }
 
-const trip = planner(state, findStops, distanceMeters, mapWithLimit, centerMap);
+const trip = planner(state, findStops, distanceMeters, mapWithLimit);
 
 async function start() {
   const locale = await loadLocale(readPreference(languageKey) || navigator.language);

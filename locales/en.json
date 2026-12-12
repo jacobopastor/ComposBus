@@ -92,5 +92,9 @@
   "trip.partial": "Some line data is missing.",
   "trip.walk": "walk",
   "trip.check": "Check direction",
-  "trip.none": "No reachable prediction"
+  "trip.none": "No reachable prediction",
+  "route.all": "All stops",
+  "route.middle": "Intermediate stops",
+  "route.you": "Your location",
+  "route.end": "No further stops"
 }
