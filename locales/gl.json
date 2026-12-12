@@ -94,6 +94,7 @@
   "trip.check": "Confirma o sentido",
   "trip.none": "Sen previsión alcanzable",
   "route.all": "Todas as paradas",
+  "route.destination": "O teu destino",
   "route.middle": "Paradas intermedias",
   "route.you": "A túa localización",
   "route.end": "Sen paradas posteriores"

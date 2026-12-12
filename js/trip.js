@@ -167,6 +167,11 @@ export function planner(state, find, distance, pool) {
     for (const row of rows.filter(r => stops.includes(r.stop.id)).sort((a,b) => score(a)-score(b))) {
       const key = row.line + '/' + row.stop.id;
       const list = stopList(row.middle, state.translate('route.middle'));
+      const destination = document.createElement('strong');
+      destination.className = 'trip-destination';
+      destination.textContent = state.translate('route.destination') + ' · ' + target.name +
+        ' (' + target.code.padStart(3, '0') + ')';
+      list.append(destination);
       const card = button(el('routes'), row.line + ' · ' + row.stop.name + ' (' + row.stop.code.padStart(3, '0') + ')', () => {
         const open = list.hidden;
         expanded = open ? key : null;

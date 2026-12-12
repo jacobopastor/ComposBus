@@ -9,6 +9,9 @@
   "display": "standalone",
   "background_color": "#f5f1e8",
   "theme_color": "#f5f1e8",
-  "icons": [{"src":"./assets/icons/app-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "icons": [
+    {"src":"./assets/icons/apple-touch-icon.png","sizes":"180x180","type":"image/png"},
+    {"src":"./assets/icons/app-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
 }
 

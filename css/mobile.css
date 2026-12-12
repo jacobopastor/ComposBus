@@ -133,3 +133,13 @@
 .journey-pin { z-index:5; pointer-events:none; width:19px; height:19px; border:3px solid white; border-radius:50%; background:#176afa; box-shadow:0 0 0 8px #176afa40,0 1px 5px #0007; }
 .manual-origin { border-radius:5px; }
 .boarding-pin { z-index:4; width:32px; height:32px; border:5px solid #e65117; background:transparent; box-shadow:0 0 0 2px white,0 1px 6px #0008; }
+
+#routes .trip-destination {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--sage-dark);
+  border-radius: 0 8px 8px 0;
+  background: var(--paper-deep);
+  color: var(--charcoal);
+  font-weight: 700;
+}
