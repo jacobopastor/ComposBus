@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f5f1e8">
+    <meta name="description" content="ComposBus, información de transporte urbano de Santiago de Compostela.">
+    <title>ComposBus — Santiago de Compostela</title>
+    <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.21.0/dist/maplibre-gl.css">
+    <link rel="stylesheet" href="./css/tokens.css">
+    <link rel="stylesheet" href="./css/styles.css">
+    <link rel="stylesheet" href="./css/map.css">
+    <link rel="stylesheet" href="./css/mobile.css">
+    <script type="module" src="./js/app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="ComposBus, inicio">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-name">ComposBus</span>
+        </a>
+        <div class="topbar-tools">
+          <label class="sr-only" for="language-select" data-i18n="language.label">Idioma</label>
+          <select id="language-select" class="language-select" aria-label="Idioma">
+            <option value="es">ES</option><option value="gl">GL</option><option value="en">EN</option>
+          </select>
+          <button id="theme-toggle" class="icon-button" type="button" aria-label="Cambiar tema" title="Cambiar tema"><span aria-hidden="true">◐</span></button>
+        </div>
+      </header>
+
+      <nav class="primary-tabs" role="tablist" aria-label="Navegación principal">
+        <button class="tab-button is-active" id="tab-stops" type="button" role="tab" aria-selected="true" aria-controls="app-view" data-tab="stops">
+          <span class="tab-glyph" aria-hidden="true">○</span><span data-i18n="nav.stops">Paradas</span>
+        </button>
+        <button class="tab-button" id="tab-buses" type="button" role="tab" aria-selected="false" aria-controls="app-view" data-tab="buses">
+          <span class="tab-glyph" aria-hidden="true">↗</span><span data-i18n="nav.buses">Autobuses (beta)</span>
+        </button>
+      </nav>
+
+      <main class="app-main" id="app-view">
+        <section class="map-column" aria-label="Mapa y búsqueda de paradas">
+          <div class="map-toolbar">
+            <div class="map-heading">
+              <p class="eyebrow" data-i18n="app.eyebrow">TRANSPORTE URBANO · GALICIA</p>
+              <h1 data-i18n="app.title">Santiago de Compostela</h1>
+            </div>
+            <div class="search-wrap">
+              <label class="sr-only" for="stop-search" data-i18n="search.label">Buscar parada</label>
+              <span class="search-icon" aria-hidden="true">⌕</span>
+              <input id="stop-search" type="search" autocomplete="off" placeholder="Buscar por parada o número" data-i18n-placeholder="search.placeholder">
+              <button id="clear-search" class="clear-search" type="button" aria-label="Borrar búsqueda" title="Borrar búsqueda" hidden>×</button>
+              <div id="search-results" class="search-results" role="listbox" aria-label="Resultados de búsqueda" hidden></div>
+            </div>
+          </div>
+          <div class="map-frame">
+            <div id="map" class="map" role="application" aria-label="Mapa de Santiago de Compostela"></div>
+            <div id="map-unavailable" class="map-unavailable" hidden>
+              <span class="map-unavailable-mark" aria-hidden="true">⌖</span>
+              <p data-i18n="map.unavailable">El mapa no está disponible en este momento.</p>
+            </div>
+            <div class="map-status" aria-live="polite">
+              <span class="status-dot" aria-hidden="true"></span><span id="map-status-text" data-i18n="map.loading">Preparando el mapa</span>
+            </div>
+            <button id="locate-button" class="locate-button" type="button" aria-label="Centrar en mi ubicación" title="Centrar en mi ubicación"><span aria-hidden="true">◎</span></button>
+            <div class="map-caption"><span class="map-caption-symbol" aria-hidden="true">⌁</span><span data-i18n="map.caption">Compostela, Galicia</span></div>
+          </div>
+          <p id="search-feedback" class="search-feedback" aria-live="polite"></p>
+        </section>
+
+        <aside class="info-panel">
+          <section id="stops-panel" class="panel-content">
+            <div class="panel-overline"><span class="ticket-stub" aria-hidden="true"></span><span data-i18n="panel.stopsEyebrow">INFORMACIÓN DE PARADAS</span></div>
+            <div id="stop-placeholder">
+            <div class="panel-message">
+              <span class="panel-illustration" aria-hidden="true">
+                <svg viewBox="0 0 64 64" role="presentation">
+                  <path d="M32 6a18 18 0 0 0-18 18c0 13 18 34 18 34s18-21 18-34A18 18 0 0 0 32 6Z"></path>
+                  <circle cx="32" cy="24" r="6"></circle>
+                  <path d="M8 52h15m18 0h15M12 46v12m40-12v12"></path>
+                </svg>
+              </span>
+              <p class="eyebrow" data-i18n="panel.network">RED DE SANTIAGO</p>
+              <h2 data-i18n="panel.pendingTitle">Paradas en preparación</h2>
+              <p class="panel-copy" data-i18n="panel.pendingCopy">Estamos validando la nueva red y su fuente de datos. En cuanto esté confirmada, aquí podrás elegir una parada y consultar sus próximas llegadas.</p>
+            </div>
+            <div class="feed-note">
+              <span class="feed-note-icon" aria-hidden="true">i</span>
+              <div><strong data-i18n="panel.feedTitle">Llegadas en tiempo real</strong><p data-i18n="panel.feedCopy">Todavía no hay una fuente de datos verificada. No se muestran horarios de ejemplo como si fueran reales.</p></div>
+            </div>
+            <div id="favourite-stops" class="favourite-stops" hidden></div>
+            </div>
+            <div id="selected-stop" class="selected-stop" hidden>
+              <div class="selected-stop-heading">
+                <div>
+                  <p class="eyebrow" data-i18n="panel.selectedEyebrow">PARADA SELECCIONADA</p>
+                  <h2 id="selected-stop-name"></h2>
+                  <p class="stop-code"><span data-i18n="panel.stopCode">CÓDIGO</span> <span id="selected-stop-code"></span></p>
+                </div>
+                <button id="favourite-toggle" class="favourite-button" type="button" aria-pressed="false" title="Añadir a favoritas">
+                  <span class="favourite-star" aria-hidden="true">☆</span>
+                  <span id="favourite-label" data-i18n="panel.addFavourite">Añadir a favoritas</span>
+                </button>
+              </div>
+              <div id="selected-stop-lines" class="stop-lines" aria-label="Líneas"></div>
+              <div class="arrivals-section">
+                <div class="arrivals-heading">
+                  <h3 data-i18n="arrivals.title">Próximas llegadas</h3>
+                  <button id="refresh-arrivals" class="refresh-button" type="button" aria-label="Actualizar llegadas" title="Actualizar llegadas" data-i18n-title="arrivals.refresh">
+                    <span aria-hidden="true">↻</span>
+                    <span data-i18n="arrivals.refresh">Actualizar</span>
+                  </button>
+                </div>
+                <p id="arrival-status" class="arrival-status" aria-live="polite" data-i18n="arrivals.pending">Llegadas todavía no disponibles: fuente de datos en validación.</p>
+                <ol id="arrival-list" class="arrival-list"></ol>
+              </div>
+            </div>
+            <div class="panel-footer"><span class="mini-line" aria-hidden="true"></span><span id="panel-status" data-i18n="panel.updated">Datos pendientes de validación</span></div>
+          </section>
+
+          <section id="buses-panel" class="panel-content beta-panel" hidden>
+            <div class="panel-overline"><span class="ticket-stub ticket-stub--beta" aria-hidden="true"></span><span data-i18n="beta.eyebrow">SEGUIMIENTO EXPERIMENTAL</span></div>
+            <div class="beta-label"><span aria-hidden="true">✳</span> <span data-i18n="beta.badge">BETA · EN PRUEBAS</span></div>
+            <h2 data-i18n="beta.title">Autobuses en ruta</h2>
+            <p class="panel-copy" data-i18n="beta.copy">Esta vista estimará la posición de los autobuses a partir de las llegadas previstas en paradas consecutivas.</p>
+            <div class="beta-warning"><span class="warning-mark" aria-hidden="true">!</span><p data-i18n="beta.warning">Función experimental. Las posiciones estimadas pueden no coincidir con la ubicación real de los vehículos.</p></div>
+            <div class="beta-controls">
+              <label for="beta-line" data-i18n="beta.lineLabel">Línea</label>
+              <select id="beta-line" aria-label="Línea"><option value="" data-i18n="beta.selectLine">Elige una línea</option></select>
+              <label for="beta-direction" data-i18n="beta.directionLabel">Sentido</label>
+              <select id="beta-direction" aria-label="Sentido" disabled><option value="" data-i18n="beta.selectDirection">Elige un sentido</option></select>
+              <button id="beta-refresh" type="button" class="refresh-button" data-i18n="beta.refresh">Actualizar posiciones</button>
+            </div>
+            <p id="beta-status" class="beta-status" role="status" aria-live="polite" data-i18n="beta.waitingCopy">El seguimiento se activará cuando estén disponibles las rutas, las secuencias de paradas y las predicciones de llegada.</p>
+            <ol id="beta-position-list" class="beta-position-list"></ol>
+            <div id="beta-empty" class="beta-empty" hidden><span class="beta-route-icon" aria-hidden="true">A · · B</span><strong data-i18n="beta.waitingTitle">Esperando datos verificados</strong><p data-i18n="beta.waitingCopy">El seguimiento se activará cuando estén disponibles las rutas, las secuencias de paradas y las predicciones de llegada.</p></div>
+            <div class="panel-footer"><span class="mini-line mini-line--beta" aria-hidden="true"></span><span data-i18n="beta.status">Estimaciones todavía no disponibles</span></div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="app-footer">
+        <span data-i18n="footer.unofficial">Servicio independiente y no oficial; no afiliado al operador ni al Concello de Santiago.</span>
+        <span class="footer-divider" aria-hidden="true">·</span>
+        <a href="https://openfreemap.org/" target="_blank" rel="noreferrer" data-i18n="footer.map">Mapa: OpenFreeMap / OpenStreetMap</a>
+      </footer>
+    </div>
+    <div id="announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+  </body>
+</html>
+

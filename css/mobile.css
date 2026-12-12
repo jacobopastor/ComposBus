@@ -1,0 +1,76 @@
+@media (max-width: 900px) {
+  .app-shell { grid-template-rows: auto minmax(0, 1fr) auto auto; padding: 0 18px; }
+  .topbar { grid-row: 1; min-height: 66px; }
+  .primary-tabs { position: fixed; z-index: 30; right: 0; bottom: 0; left: 0; grid-row: 4; justify-content: center; min-height: calc(62px + env(safe-area-inset-bottom)); padding: 5px 10px calc(5px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-bottom: 0; background: color-mix(in srgb, var(--paper-light) 95%, transparent); box-shadow: 0 -7px 22px rgb(52 62 60 / 6%); backdrop-filter: blur(14px); }
+  .tab-button { min-width: 0; flex: 1; max-width: 230px; min-height: 48px; padding: 0 12px; }
+  .tab-button::after { top: 2px; right: 16px; bottom: auto; left: 16px; }
+  .app-main { grid-row: 2; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(330px, 46dvh) minmax(250px, 1fr); gap: 13px; padding: 15px 0 10px; }
+  .map-column { min-height: 0; }
+  .map-toolbar { gap: 12px; padding-bottom: 11px; }
+  .map-heading h1 { font-size: clamp(21px, 4vw, 29px); }
+  .map-frame { min-height: 0; border-radius: 18px; }
+  .info-panel { min-height: 245px; border-radius: 18px; }
+  .panel-content { padding: 17px 19px 12px; }
+  .panel-message { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 13px; padding: 13px 0 16px; }
+  .panel-illustration { grid-row: span 3; width: 46px; height: 46px; margin: 0; }
+  .panel-illustration svg { width: 29px; height: 29px; }
+  .panel-message h2 { font-size: 24px; }
+  .panel-message .eyebrow { align-self: end; }
+  .panel-copy { font-size: 12px; line-height: 1.5; }
+  .feed-note { padding: 10px 11px; }
+  .feed-note p { font-size: 10px; }
+  .beta-panel { padding-top: 17px; }
+  .beta-label { margin-top: 14px; }
+  .beta-panel h2 { font-size: 24px; margin-top: 9px; }
+  .beta-warning { margin-top: 12px; padding: 9px 10px; }
+  .beta-empty { padding: 12px 2px; }
+  .app-footer { grid-row: 3; min-height: 28px; padding: 0 0 calc(62px + env(safe-area-inset-bottom)); border-top: 0; font-size: 9px; }
+}
+@media (max-width: 600px) {
+  .app-shell { padding: 0 13px; }
+  .topbar { min-height: 61px; }
+  .brand-name { font-size: 21px; }
+  .brand-mark { width: 31px; height: 31px; }
+  .app-main { grid-template-rows: auto minmax(250px, 1fr); gap: 10px; padding-top: 11px; }
+  .map-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .map-heading h1 { font-size: 24px; }
+  .eyebrow { font-size: 9px; }
+  .search-wrap { width: 100%; min-width: 0; height: 43px; }
+  .map-frame { min-height: 245px; }
+  .map-status { top: 9px; left: 9px; min-height: 30px; font-size: 10px; }
+  .locate-button { right: 9px; bottom: 42px; width: 42px; height: 42px; }
+  .map-caption { bottom: 8px; left: 9px; }
+  .info-panel { min-height: 255px; }
+  .panel-content { padding-right: 14px; padding-left: 14px; }
+  .panel-message { grid-template-columns: 39px minmax(0, 1fr); column-gap: 10px; }
+  .panel-illustration { width: 38px; height: 38px; }
+  .panel-illustration svg { width: 25px; height: 25px; }
+  .panel-message h2, .beta-panel h2 { font-size: 22px; }
+  .panel-copy { font-size: 11px; }
+  .feed-note strong { font-size: 10px; }
+  .feed-note p, .beta-warning p, .beta-empty p { font-size: 10px; }
+  .panel-footer { font-size: 8px; }
+  .app-footer { flex-wrap: wrap; gap: 3px 6px; line-height: 1.35; }
+}
+@media (max-height: 720px) and (max-width: 900px) {
+  .app-main { grid-template-rows: minmax(245px, 42dvh) minmax(210px, 1fr); }
+  .panel-message { padding: 7px 0 10px; }
+  .beta-label { margin-top: 9px; }
+}
+
+@media (max-width: 900px) {
+  .selected-stop { padding-top: 12px; }
+  .selected-stop-heading h2 { font-size: 23px; }
+  .arrivals-section { margin-top: 9px; padding-top: 9px; }
+  .arrival-list { max-height: 22vh; }
+}
+@media (max-width: 600px) {
+  .selected-stop-heading { gap: 6px; }
+  .selected-stop-heading h2 { max-width: 220px; font-size: 21px; }
+  .favourite-button { min-height: 36px; gap: 4px; padding: 0 7px; }
+  .favourite-button #favourite-label { max-width: 86px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .arrivals-heading h3 { font-size: 16px; }
+  .arrival-row { column-gap: 6px; padding: 7px; }
+  .arrival-status { font-size: 9px; }
+}
+

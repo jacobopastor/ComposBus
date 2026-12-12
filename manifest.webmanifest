@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "ComposBus — Santiago de Compostela",
+  "short_name": "ComposBus",
+  "description": "Información de transporte urbano de Santiago de Compostela.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f1e8",
+  "theme_color": "#f5f1e8",
+  "icons": [{"src":"./assets/icons/app-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
+

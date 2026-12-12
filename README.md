@@ -1,0 +1,53 @@
+# ComposBus
+
+ComposBus is an independent, unofficial web application for Santiago de Compostela public transport. It is designed for GitHub Pages and mobile browsers.
+
+The app loads Santiago stop locations and arrival estimates from community-documented transport endpoints. Search by stop, code or line, select a stop on the map, save favourites, and refresh arrivals. The Buses (beta) tab estimates rough positions along a route from adjacent arrival predictions; it does not show GPS positions.
+
+## Run locally
+
+On Windows, double-click `start-composbus.bat`. It starts the local server if needed and opens the app in your browser.
+
+On Windows, the launcher uses the included Python server when available. It also provides a same-origin proxy for the transport endpoints, which avoids browser CORS restrictions during local use. To start that server manually:
+
+    python scripts/serve.py
+
+Or use the included Node server:
+
+    node scripts/serve.mjs
+
+Then open http://localhost:5174.
+
+## Deploy to GitHub Pages
+
+1. Push the repository to GitHub.
+2. Open the repository Settings, then Pages.
+3. Select deployment from the main branch and root.
+4. Wait for the Pages deployment and open the repository URL.
+
+The app uses relative paths and supports a repository subpath. Expected address: https://USERNAME.github.io/composbus/.
+
+## Data status
+
+The local proxy uses community-documented endpoints with a legacy TUSSA fallback. The API contract, post-transition identifiers, rate limits and data-reuse terms are not confirmed. GitHub Pages calls the endpoints directly and may need a hosted proxy if browser CORS blocks them. See docs/API.md.
+
+## Third-party services
+
+- MapLibre GL JS renders the interactive map.
+- OpenFreeMap provides the vector map style and tiles; OpenStreetMap and OpenMapTiles attribution is shown by the map style.
+- GitHub Pages can host the static application.
+
+The map requires an internet connection. The app does not download map regions for offline use.
+
+## Project documentation
+
+- docs/API.md — source investigation and validation steps.
+- docs/ARCHITECTURE.md — modules, data flow and caching.
+- docs/DESIGN.md — visual direction and tokens.
+- docs/ESTIMATION.md — vehicle-position estimator requirements.
+- docs/PROGRESS.md — completed work, phase, blockers and next steps.
+
+## Unofficial service
+
+ComposBus is an independent project. It is not affiliated with TUSSA, STELA, Monbus or the Concello de Santiago de Compostela.
+
