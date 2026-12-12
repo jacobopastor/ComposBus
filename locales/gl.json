@@ -124,5 +124,7 @@
   "info.contact": "Contacto e dereitos",
   "info.access": "Como responsable do proxecto, non teño acceso a ningún dato sobre o teu uso de ComposBus, incluída a túa localización, as paradas que consultas, os teus favoritos ou os traxectos que buscas. Se contactas comigo, poderei ver o teu perfil e a información que compartas comigo.",
   "info.rights": "Podes contactar comigo por LinkedIn para consultas ou para exercer os teus dereitos de acceso, rectificación, supresión, oposición, limitación e portabilidade cando proceda. Podes reclamar ante a Axencia Española de Protección de Datos (AEPD).",
+  "info.records": "ComposBus é unha web estática aloxada en GitHub Pages. Non levo un rexistro da túa actividade na aplicación, polo que non dispoño dun historial de uso que poida consultar, rectificar ou eliminar. Os teus favoritos e preferencias gárdanse no teu navegador e podes borralos no apartado «Datos neste dispositivo».",
+  "info.externalHelp": "Se tes algún problema co mapa, coa información de transporte ou co servizo de autobús, contacta directamente co provedor correspondente.",
   "info.linkedin": "Escríbeme por LinkedIn ↗"
 }

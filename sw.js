@@ -1,4 +1,4 @@
-const CACHE_NAME = 'composbus-shell-v12';
+const CACHE_NAME = 'composbus-shell-v13';
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/tokens.css', './css/styles.css', './css/map.css', './css/mobile.css',

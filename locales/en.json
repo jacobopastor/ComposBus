@@ -124,5 +124,7 @@
   "info.contact": "Contact and rights",
   "info.access": "As the project maintainer, I have no access to any data about your use of ComposBus, including your location, the stops you check, your favourites or the journeys you look up. If you contact me, I can see your profile and the information you share with me.",
   "info.rights": "You can reach me on LinkedIn for questions or to exercise your rights of access, correction, erasure, objection, restriction and portability where applicable. You may lodge a complaint with the Spanish Data Protection Agency (AEPD).",
+  "info.records": "ComposBus is a static website hosted on GitHub Pages. I don’t keep a record of your activity in the app, so I have no usage history to review, correct or delete. Your browser stores your favourites and preferences. You can clear them under “Data on this device”.",
+  "info.externalHelp": "If you have a problem with the map, transport information or bus service, please contact the relevant provider directly.",
   "info.linkedin": "Message me on LinkedIn ↗"
 }
