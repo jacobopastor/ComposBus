@@ -1,3 +1,4 @@
+import {RequestCache} from './cache.js';
 import { TransportProvider } from './provider.js';
 
 const LOCAL = './api/';
@@ -23,9 +24,19 @@ function rowsFrom(payload, ...keys) {
 }
 
 async function fetchJson(url, options = {}) {
-  const response = await fetch(url, options);
-  if (!response.ok) throw new Error(`Request failed (${response.status})`);
-  return response.json();
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (options.signal?.aborted) abort();
+  options.signal?.addEventListener('abort', abort, {once:true});
+  const timer = setTimeout(abort, 10000);
+  try {
+    const response = await fetch(url, {...options, signal:controller.signal, cache:'no-store'});
+    if (!response.ok) throw Error('Transport HTTP ' + response.status);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', abort);
+  }
 }
 
 async function requestJson(localPath, remoteRequests, options = {}) {
@@ -75,10 +86,19 @@ function normaliseStop(stop) {
   };
 }
 
-function toArrivalTime(item, fetchedAt) {
-  if (Number.isFinite(item.minutosProximoPaso)) return fetchedAt + item.minutosProximoPaso * 60000;
+const madrid = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Madrid', dateStyle:'short', timeStyle:'medium'});
+export function toArrivalTime(item, fetchedAt) {
+
   const absolute = valueFrom(item, 'arrivalAt', 'arrival_at', 'proximoPaso', 'horaLlegada', 'hora');
   if (absolute !== undefined) {
+    // TUSSA timestamps are local to Santiago, even on a phone in a different zone.
+    if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(absolute)) {
+      const wall = Date.parse(absolute.replace(' ', 'T') + 'Z');
+      for (const offset of [1, 2]) {
+        const candidate = wall - offset * 3600000;
+        if (Number.isFinite(candidate) && madrid.format(candidate).replace(' ', 'T') === new Date(wall).toISOString().slice(0,19)) return candidate;
+      }
+    }
     const parsed = typeof absolute === 'number' ? absolute : Date.parse(String(absolute).replace(' ', 'T'));
     if (Number.isFinite(parsed)) return parsed;
   }
@@ -87,6 +107,8 @@ function toArrivalTime(item, fetchedAt) {
 }
 
 function normaliseArrivals(payload) {
+  if (!Array.isArray(payload) && !['lineas','lines','arrivals','departures','llegadas','data','result']
+    .some(key => payload?.[key] && typeof payload[key] === 'object')) throw Error('Unexpected arrival data');
   const fetchedAt = Date.now();
   const rows = rowsFrom(payload, 'lineas', 'lines', 'arrivals', 'departures', 'llegadas');
   const arrivals = rows.map(item => {
@@ -98,28 +120,24 @@ function normaliseArrivals(payload) {
       lineName: String(valueFrom(item, 'sinoptico', 'lineName', 'line_name', 'nombreLinea', 'nombre') ?? line?.name ?? '').trim(),
       routeName: item.nombre || '',
       destination: String(valueFrom(item, 'destino', 'destination', 'headsign', 'sentido') ?? '').trim(),
-      source: 'realtime'
+      source: ['scheduled','realtime'].includes(item.source) ? item.source : 'unknown'
     };
   }).filter(item => Number.isFinite(item.arrivalAt));
   return { fetchedAt, arrivals };
-}
-
-function getId(route) {
-  return String(valueFrom(route, 'id', 'codigo', 'code', 'route_id', 'tripId') ?? '').trim();
 }
 
 export class SantiagoProvider extends TransportProvider {
   constructor() {
     super({ id: 'santiago', name: 'Santiago bus network', status: 'best-effort' });
     this._stops = null;
-    this._lines = null;
+    this.cache = new RequestCache();
   }
 
   async getStops({ signal } = {}) {
     if (this._stops) return this._stops;
     const payload = await requestJson('stops', [
-      { url: LIVE_STOPS, method: 'POST', body: JSON.stringify({ nombre: '' }) },
-      { url: `${LEGACY}/paradas`, method: 'POST', body: JSON.stringify({ nombre: '' }) }
+      { url: `${LEGACY}/paradas`, method: 'POST', body: JSON.stringify({ nombre: '' }) },
+      { url: LIVE_STOPS, method: 'POST', body: JSON.stringify({ nombre: '' }) }
     ], { signal });
     const stops = rowsFrom(payload, 'paradas', 'stops').map(normaliseStop).filter(Boolean);
     if (!stops.length) throw new Error('The stop source returned no usable stops.');
@@ -128,40 +146,56 @@ export class SantiagoProvider extends TransportProvider {
   }
 
   async getArrivals(stopId, { signal } = {}) {
+    const payload = await this.cache.read('stop:' + stopId, 12000,
+      request => this.fetchArrivals(stopId, request), signal);
+    return {fetchedAt:payload.fetchedAt, arrivals:payload.arrivals.map(item => ({...item}))};
+  }
+
+  async fetchArrivals(stopId, signal) {
     const id = encodeURIComponent(String(stopId));
     const payload = await requestJson(`arrivals/${id}`, [
-      { url: `${MONBUS}/rt/stops/${id}` },
-      { url: `${LEGACY}/paradas/${id}` }
+      { url: `${LEGACY}/paradas/${id}` },
+      { url: `${MONBUS}/rt/stops/${id}` }
     ], { signal });
     return normaliseArrivals(payload);
   }
 
   async getLines({ signal } = {}) {
-    if (this._lines) return this._lines;
+    return this.cache.read('lines', 900000, request => this.fetchLines(request), signal);
+  }
+
+  async fetchLines(signal) {
     try {
       const payload = await requestJson('lines', [
-        { url: `${MONBUS}/lines` },
-        { url: `${LEGACY}/lineas` }
+        { url: `${LEGACY}/lineas` },
+        { url: `${MONBUS}/lines` }
       ], { signal });
       const lines = rowsFrom(payload, 'lineas', 'lines').map(normaliseLine).filter(Boolean);
-      if (lines.length) {
-        this._lines = lines;
-        return lines;
-      }
-    } catch { /* The stop catalogue still provides a useful line list. */ }
+      if (lines.length) return lines;
+
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
     const known = new Map();
-    (this._stops || []).forEach(stop => stop.lines.forEach(line => known.set(line.id, line)));
-    this._lines = [...known.values()];
-    return this._lines;
+    for (const stop of this._stops || []) {
+      for (const line of stop.lines) known.set(line.id, line);
+    }
+    if (!known.size) throw Error('Missing lines');
+    return [...known.values()];
   }
 
   // /trayectos/{id}/paradas is a directory, not the travel sequence.
-  async getPaths(line) {
-    const lines = await this.getLines();
+  async getPaths(line, {signal} = {}) {
+    return this.cache.read('route:' + line, 900000, request => this.fetchPaths(line, request), signal);
+  }
+
+  async fetchPaths(line, signal) {
+    const lines = await this.getLines({signal});
     const id = lines.find(item => item.id === line)?.providerId;
     if (!id || !/^\d+$/.test(id)) throw Error('Missing line ID');
-    const data = await requestJson('line/' + id, [{url: LEGACY + '/lineas/' + id}]);
+    const data = await requestJson('line/' + id, [{url: LEGACY + '/lineas/' + id}], {signal});
     if (data.sinoptico !== line) throw Error('Unexpected line');
+    if (!data.trayectos?.length) throw Error('Missing directions');
     return data.trayectos.map(route => {
       const stops = route.paradas.map(normaliseStop).filter(Boolean);
       if (stops.length < 2) throw Error('Incomplete route');
@@ -169,35 +203,4 @@ export class SantiagoProvider extends TransportProvider {
     });
   }
 
-  async getDirections(line, { signal } = {}) {
-    const lines = await this.getLines({ signal });
-    const match = lines.find(item => item.id === String(line) || item.name === String(line));
-    const lineId = encodeURIComponent(match?.providerId || match?.id || String(line));
-    const payload = await requestJson(`directions/${lineId}`, [
-      { url: `${MONBUS}/lines/${lineId}/sentidos` },
-      { url: `${LEGACY}/lineas/${lineId}/trayectos` }
-    ], { signal });
-    return rowsFrom(payload, 'sentidos', 'directions', 'trayectos', 'routes').map(item => ({
-      id: getId(item),
-      name: String(valueFrom(item, 'nombre', 'name', 'sentido', 'direction') ?? '').trim(),
-      direction: String(valueFrom(item, 'sentido', 'direction') ?? '').trim()
-    })).filter(item => item.id);
-  }
-
-  async getRoute(routeId, { signal } = {}) {
-    const id = encodeURIComponent(String(routeId));
-    const payload = await requestJson(`route-stops/${id}`, [
-      { url: `${MONBUS}/rutas/${id}/stops` },
-      { url: `${LEGACY}/trayectos/${id}/paradas` }
-    ], { signal });
-    const stops = rowsFrom(payload, 'paradas', 'stops', 'routeStops').map(normaliseStop).filter(Boolean);
-    if (stops.filter(stop => Number.isFinite(stop.latitude) && Number.isFinite(stop.longitude)).length < 2) {
-      throw new Error('The route source returned no usable ordered stop sequence.');
-    }
-    return stops;
-  }
-
-  async getVehiclePositions() {
-    return { fetchedAt: Date.now(), positions: [], source: 'unavailable' };
-  }
 }

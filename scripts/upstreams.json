@@ -1,0 +1,17 @@
+{
+  "stops": [
+    "https://app.tussa.org/tussa/api/paradas",
+    "https://streleira.org/stops"
+  ],
+  "lines": [
+    "https://app.tussa.org/tussa/api/lineas",
+    "https://monbus.es/santiago/lines"
+  ],
+  "line": [
+    "https://app.tussa.org/tussa/api/lineas/{id}"
+  ],
+  "arrivals": [
+    "https://app.tussa.org/tussa/api/paradas/{id}",
+    "https://monbus.es/santiago/rt/stops/{id}"
+  ]
+}

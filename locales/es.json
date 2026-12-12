@@ -1,4 +1,6 @@
 {
+  "beta.single": "Se muestra una posición estimada sin GPS.",
+  "update.reload": "Nueva versión · Recargar",
   "language.label": "Idioma",
   "nav.stops": "Paradas",
   "nav.buses": "Autobuses (beta)",

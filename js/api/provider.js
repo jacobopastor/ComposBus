@@ -24,9 +24,6 @@ export class TransportProvider {
    * Honour options.signal and preserve whether a time is live or scheduled.
    */
   async getArrivals() { throw new ProviderNotVerifiedError(this.name); }
-  /** Return ordered, normalized stop and geometry data for a route when verified. */
-  async getRoute() { throw new ProviderNotVerifiedError(this.name); }
-  /** Return explicitly sourced vehicle positions only; do not infer GPS from stop arrivals here. */
-  async getVehiclePositions() { throw new ProviderNotVerifiedError(this.name); }
+  async getLines() { throw new ProviderNotVerifiedError(this.name); }
+  async getPaths() { throw new ProviderNotVerifiedError(this.name); }
 }
-

@@ -1,66 +1,21 @@
 import {showPosition, clearBoarding} from './map.js';
-// Cache only complete route sequences for the current page session.
-const routes = new Map();
-export async function paths(provider, line) {
-  if (!routes.has(line)) {
-    const request = (async () => {
-      const result = await provider.getPaths(line);
-      if (!result.length) throw Error('Missing directions');
-      return result;
-    })();
-    routes.set(line, request);
-    request.catch(() => routes.delete(line));
-  }
-  return routes.get(line);
-}
-
-function onward(paths, id) {
-  return paths.filter(({stops: path}) => path.slice(0, -1).some(stop => stop.id === id));
-}
-
-export async function describe(provider, stop, arrivals, pool) {
-  await pool(arrivals, 3, async item => {
-    if (item.destination || !item.lineId) return;
-    item.destination = item.routeName;
-    try {
-      const options = onward(await paths(provider, item.lineId), stop.id);
-      const ends = new Set(options.map(route => route.name));
-      if (ends.size === 1) item.destination = options[0].name.replace(/\s+[-–]\s+/g, ' → ');
-    } catch { /* Keep the service name when routes cannot be resolved. */ }
-  });
-}
-
-export function stopList(stops, title) {
-  const block = document.createElement('div');
-  block.className = 'itinerary';
-  const heading = document.createElement('strong');
-  heading.textContent = title + ' · ' + stops.length;
-  block.append(heading);
-  const list = document.createElement('ol');
-  for (const stop of stops) {
-    const item = document.createElement('li');
-    item.textContent = stop.name + ' · ' + stop.code.padStart(3, '0');
-    list.append(item);
-  }
-  block.append(list);
-  return block;
-}
-
+import {paths, candidatesForLine, stopList} from './routes.js';
 export function planner(state, find, distance, pool) {
   const el = id => document.getElementById(id);
   const t = key => state.translate('trip.' + key);
   const input = el('origin');
   const search = el('stop-search');
   let goal, origin, revision = 0, timer;
-  let expanded;
+  let expanded, controller;
   function reset(refresh = false) {
     if (!refresh) {
       expanded = null;
       clearBoarding();
     }
+    controller?.abort();
     clearTimeout(timer);
     revision++;
-    el('routes').replaceChildren();
+    if (!refresh) el('routes').replaceChildren();
     el('notice').textContent = '';
   }
   function button(parent, title, action) {
@@ -114,11 +69,13 @@ export function planner(state, find, distance, pool) {
       if (id !== revision) return;
       origin = position.coords;
       showPosition(origin, state.translate('route.you'));
-      calculate();
+      if (!document.hidden) calculate();
     }, fail, {timeout: 10000, maximumAge: 30000});
   };
   async function calculate() {
     reset(true);
+    controller = new AbortController();
+    const {signal} = controller;
     const id = revision;
     const target = goal, start = origin;
     const status = el('notice');
@@ -127,24 +84,12 @@ export function planner(state, find, distance, pool) {
     let failed = false;
     await pool(target.lines, 3, async line => {
       try {
-        const all = await paths(state.provider, line.id);
-        for (const {stops:path, name} of all) {
-          const end = path.findLastIndex(stop => stop.id === target.id);
-          if (end < 1) continue;
-          path.slice(0, end).forEach((stop, index) => {
-            if (stop.id === target.id || !Number.isFinite(stop.latitude) || !Number.isFinite(stop.longitude)) return;
-            const meters = distance(start, stop);
-            if (!(meters <= 1000)) return;
-            const key = line.id + '/' + stop.id;
-            const valid = onward(all, stop.id).every(({stops:route}) =>
-              route.findLastIndex(s => s.id === target.id) > route.findIndex(s => s.id === stop.id));
-            candidates.set(key, {stop, line:line.id, meters, walk:Math.ceil(meters / 75),
-              middle:path.slice(index+1,end), hops:end-index, valid, terminal:name.replace(/\s+[-–]\s+/g, ' → ')});
-          });
-        }
+        if (signal.aborted) return;
+        const all = await paths(state.provider, line.id, signal);
+        for (const row of candidatesForLine(all, line, target, start, distance)) candidates.set(row.key, row);
       } catch { failed = true; }
     });
-    if (revision !== id) return;
+    if (signal.aborted || revision !== id) return;
     const rows = [...candidates.values()].sort((a,b) => a.meters-b.meters);
     // Check the closest stop on each line before additional stops on the same line.
     const nearest = new Map();
@@ -153,7 +98,7 @@ export function planner(state, find, distance, pool) {
     await pool(stops, 3, async stopId => {
       if (revision !== id) return;
       try {
-        const {arrivals} = await state.provider.getArrivals(stopId);
+        const {arrivals} = await state.provider.getArrivals(stopId, {signal});
         for (const row of rows.filter(r => r.stop.id === stopId && r.valid)) {
           row.time = arrivals.filter(a => a.lineId === row.line && a.arrivalAt >= Date.now() + row.walk*60000)
             .sort((a,b) => a.arrivalAt-b.arrivalAt)[0]?.arrivalAt;
@@ -162,10 +107,11 @@ export function planner(state, find, distance, pool) {
     });
     if (revision !== id) return;
     // Rank by expected boarding plus a rough two minutes per remaining stop.
+    el('routes').replaceChildren();
     const score = row => row.time ? row.time / 60000 + row.hops * 2 : 1e12 + row.meters;
     status.textContent = (rows.length ? t('hint') : t('empty')) + (failed ? ' ' + t('partial') : '');
     for (const row of rows.filter(r => stops.includes(r.stop.id)).sort((a,b) => score(a)-score(b))) {
-      const key = row.line + '/' + row.stop.id;
+      const key = row.key;
       const list = stopList(row.middle, state.translate('route.middle'));
       const destination = document.createElement('strong');
       destination.className = 'trip-destination';
@@ -200,7 +146,8 @@ export function planner(state, find, distance, pool) {
     }, 60000);
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && state.activeTab === 'trip' && goal && origin) calculate();
+    if (document.hidden) { clearTimeout(timer); controller?.abort(); return; }
+    if (state.activeTab === 'trip' && goal && origin) calculate();
   });
   function clearGoal() {
     if (state.activeTab !== 'trip') return;

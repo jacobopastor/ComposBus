@@ -4,6 +4,12 @@ ComposBus is an independent, unofficial web application for Santiago de Composte
 
 The app loads Santiago stop locations and arrival estimates from community-documented transport endpoints. Search by stop, code or line, select a stop on the map, save favourites, and refresh arrivals. The Buses (beta) tab estimates rough positions along a route from adjacent arrival predictions; it does not show GPS positions.
 
+Use **Cómo llegar** to choose a destination and either GPS or a nearby stop as origin. The planner ranks direct trips using straight-line walking distances and estimated boarding times. Open a card for intermediate stops and the destination. The map highlights the origin and boarding stop.
+
+Production: https://jacobopastor.github.io/ComposBus/ (main). Version v1.0.0 records the baseline. Test codex/optimization locally before merging.
+
+Run the offline regression suite with Node 24: `node --test tests/core.test.mjs`. No package install is required.
+
 ## Run locally
 
 On Windows, double-click `start-composbus.bat`. It starts the local server if needed and opens the app in your browser.
@@ -25,11 +31,11 @@ Then open http://localhost:5174.
 3. Select deployment from the main branch and root.
 4. Wait for the Pages deployment and open the repository URL.
 
-The app uses relative paths and supports a repository subpath. Expected address: https://USERNAME.github.io/composbus/.
+The app uses relative paths and supports a repository subpath. Expected address: https://jacobopastor.github.io/ComposBus/.
 
 ## Data status
 
-The local proxy uses community-documented endpoints with a legacy TUSSA fallback. The API contract, post-transition identifiers, rate limits and data-reuse terms are not confirmed. GitHub Pages calls the endpoints directly and may need a hosted proxy if browser CORS blocks them. See docs/API.md.
+The local proxy uses community-documented endpoints with TUSSA first. The API contract, post-transition identifiers, rate limits and data-reuse terms are not confirmed. GitHub Pages calls the endpoints directly and may need a hosted proxy if browser CORS blocks them. See docs/API.md.
 
 ## Third-party services
 

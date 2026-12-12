@@ -12,3 +12,5 @@
 .estimated-bus-marker { min-width: 33px; height: 25px; padding: 0 5px; border: 2px solid #fffdf7; border-radius: 9px 9px 9px 3px; background: var(--terracotta); color: #fff; box-shadow: 0 2px 8px rgb(34 42 39 / 35%); font: 700 9px var(--font-mono); transform: rotate(-3deg); cursor: pointer; }
 .estimated-bus-marker:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
+
+body[data-tab="buses"] .stop-marker { display:none; }

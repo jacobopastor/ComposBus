@@ -1,4 +1,6 @@
 {
+  "beta.single": "Showing one estimated position without GPS.",
+  "update.reload": "Update available · Reload",
   "language.label": "Language",
   "nav.stops": "Stops",
   "nav.buses": "Buses (beta)",

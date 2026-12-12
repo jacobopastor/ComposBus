@@ -2,6 +2,7 @@ import { APP_CONFIG } from './config.js';
 
 let mapInstance = null;
 let markerLayer = null;
+let catalogue = null;
 let busMarkerLayer = null;
 let maplibreModule = null;
 
@@ -47,6 +48,9 @@ export function centerMap(longitude, latitude, zoom) {
 
 export function renderStopMarkers(stops, onSelect) {
   if (!mapInstance || !markerLayer || !maplibreModule) return;
+  if (!stops.length) return;
+  if (catalogue === stops) return;
+  catalogue = stops;
   markerLayer.forEach(marker => marker.remove());
   markerLayer.clear();
   stops.forEach(stop => {

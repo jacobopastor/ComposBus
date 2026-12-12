@@ -9,8 +9,7 @@ import re
 ROOT = Path(__file__).resolve().parent.parent
 HOST = '127.0.0.1'
 PORT = 5174
-LEGACY = 'https://app.tussa.org/tussa/api'
-MONBUS = 'https://monbus.es/santiago'
+SOURCES = json.loads(Path(__file__).with_name('upstreams.json').read_text(encoding='utf-8'))
 
 
 def get_upstream(candidates):
@@ -22,7 +21,7 @@ def get_upstream(candidates):
             **({'Content-Type': 'application/json'} if body is not None else {})
         })
         try:
-            with urlopen(request, timeout=12) as response:
+            with urlopen(request, timeout=8) as response:
                 payload = response.read(8 * 1024 * 1024 + 1)
                 if len(payload) > 8 * 1024 * 1024:
                     raise ValueError('Upstream response is too large.')
@@ -37,39 +36,21 @@ class ComposBusHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def send_head(self):
+        path = unquote(urlsplit(self.path).path)
+        if path == '/' or re.fullmatch(r'/(index\.html|sw\.js|manifest\.webmanifest|(?:js|css|assets|locales)/(?:[\w-]+/)*[\w-]+\.(?:js|css|svg|png|json))', path):
+            return super().send_head()
+        self.send_error(404)
+
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
-        match = re.fullmatch(r'/api/(stops|lines)', path)
-        if match:
-            kind = match.group(1)
-            if kind == 'stops':
-                candidates = [
-                    ('POST', 'https://streleira.org/stops', b'{"nombre":""}'),
-                    ('POST', f'{LEGACY}/paradas', b'{"nombre":""}')
-                ]
-            else:
-                candidates = [('GET', f'{MONBUS}/lines', None), ('GET', f'{LEGACY}/lineas', None)]
-            return self.proxy(candidates)
-
-        for pattern, candidates in [
-            (r'/api/line/(\d+)', lambda value: [('GET', f'{LEGACY}/lineas/{value}', None)]),
-            (r'/api/arrivals/(\d+)', lambda value: [
-                ('GET', f'{MONBUS}/rt/stops/{value}', None),
-                ('GET', f'{LEGACY}/paradas/{value}', None)
-            ]),
-            (r'/api/directions/(\d+)', lambda value: [
-                ('GET', f'{MONBUS}/lines/{value}/sentidos', None),
-                ('GET', f'{LEGACY}/lineas/{value}/trayectos', None)
-            ]),
-            (r'/api/route-stops/(\d+)', lambda value: [
-                ('GET', f'{MONBUS}/rutas/{value}/stops', None),
-                ('GET', f'{LEGACY}/trayectos/{value}/paradas', None)
-            ])
-        ]:
-            match = re.fullmatch(pattern, path)
-            if match:
-                return self.proxy(candidates(match.group(1)))
-        return super().do_GET()
+        match = re.fullmatch(r'/api/(?:(lines|stops)|(line|arrivals)/(\d+))', path)
+        if not match:
+            return super().do_GET()
+        kind = match.group(1) or match.group(2)
+        method, body = ('POST', b'{"nombre":""}') if kind == 'stops' else ('GET', None)
+        return self.proxy([(method, url.replace('{id}', match.group(3) or ''), body)
+                           for url in SOURCES[kind]])
 
     def proxy(self, candidates):
         try:
