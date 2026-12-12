@@ -37,6 +37,7 @@
         <button class="tab-button is-active" id="tab-stops" type="button" role="tab" aria-selected="true" aria-controls="app-view" data-tab="stops">
           <span class="tab-glyph" aria-hidden="true">○</span><span data-i18n="nav.stops">Paradas</span>
         </button>
+        <button class="tab-button" role="tab" aria-selected="false" aria-controls="app-view" data-tab="trip"><span class="tab-glyph" aria-hidden="true">◎</span><span data-i18n="trip.nav">Cómo llegar</span></button>
         <button class="tab-button" id="tab-buses" type="button" role="tab" aria-selected="false" aria-controls="app-view" data-tab="buses">
           <span class="tab-glyph" aria-hidden="true">↗</span><span data-i18n="nav.buses">Autobuses (beta)</span>
         </button>
@@ -122,6 +123,16 @@
             <div class="panel-footer"><span class="mini-line" aria-hidden="true"></span><span id="panel-status" data-i18n="panel.updated">Datos pendientes de validación</span></div>
           </section>
 
+          <section id="trip-panel" class="panel-content" hidden>
+            <div class="panel-overline" data-i18n="trip.title"></div>
+            <h2 id="goal"></h2>
+            <button id="gps" data-i18n="trip.gps"></button>
+            <label for="origin" data-i18n="trip.manual"></label>
+            <input id="origin" type="search" autocomplete="off" data-i18n-placeholder="trip.origin">
+            <div id="choices"></div>
+            <p id="notice" role="status"></p>
+            <div id="routes"></div>
+          </section>
           <section id="buses-panel" class="panel-content beta-panel" hidden>
             <div class="panel-overline"><span class="ticket-stub ticket-stub--beta" aria-hidden="true"></span><span data-i18n="beta.eyebrow">SEGUIMIENTO EXPERIMENTAL</span></div>
             <div class="beta-label"><span aria-hidden="true">✳</span> <span data-i18n="beta.badge">BETA · EN PRUEBAS</span></div>

@@ -78,5 +78,19 @@
   "theme.toggle": "Cambiar o tema",
   "location.unsupported": "A localización non está dispoñible neste dispositivo.",
   "location.centered": "Mapa centrado na túa localización.",
-  "location.denied": "Non se puido acceder á túa localización. Podes seguir usando a aplicación sen ela."
+  "location.denied": "Non se puido acceder á túa localización. Podes seguir usando a aplicación sen ela.",
+  "trip.nav": "Como chegar",
+  "trip.title": "VIAXE DIRECTA",
+  "trip.choose": "Escolle destino no mapa ou buscador",
+  "trip.gps": "Usar a miña localización",
+  "trip.manual": "Ou escolle unha parada de orixe",
+  "trip.origin": "Buscar orixe",
+  "trip.loading": "Calculando…",
+  "trip.denied": "Localización non dispoñible. Escolle unha orixe.",
+  "trip.hint": "Ata 1 km en liña recta. Marcha estimada. Hora de paso na orixe. Preme para ver a parada.",
+  "trip.empty": "Sen ruta directa a 1 km da orixe.",
+  "trip.partial": "Faltan datos dalgunhas liñas.",
+  "trip.walk": "a pé",
+  "trip.check": "Confirma o sentido",
+  "trip.none": "Sen previsión alcanzable"
 }

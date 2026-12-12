@@ -74,3 +74,49 @@
   .arrival-status { font-size: 9px; }
 }
 
+
+.search-results { max-height: 38dvh; overflow-y:auto; }
+.search-result, #trip-panel button, #origin {
+  display:block; width:100%; min-height:46px; text-align:left; color:var(--charcoal);
+  background:var(--paper); border:1px solid var(--line); border-radius:12px;
+  padding:12px; margin:4px 0; font: 600 14px/1.35 var(--font-sans); overflow-wrap:anywhere;
+}
+.search-result:hover, #routes button:hover { border-color:var(--sage-dark); }
+#trip-panel { gap:8px; }
+#trip-panel h2 { margin:8px 0; font: 600 26px/1.1 var(--font-serif); }
+#trip-panel #gps { text-align:center; background:var(--sage-dark); color:var(--paper-light); }
+#trip-panel :disabled { opacity:.55; }
+#trip-panel label, #notice, #routes span { font-size:13px; line-height:1.45; color:var(--ink-soft); margin:0; }
+#routes span, #routes strong { display:block; margin-top:5px; }
+#routes strong { color:var(--sage-dark); }
+#routes { max-height:42dvh; overflow:auto; }
+#origin, .search-wrap input { font-size:16px; }
+:root[data-theme=dark] .maplibregl-canvas { filter:invert(.9) hue-rotate(180deg); }
+@media(max-width:900px) {
+  .app-shell { display:flex; flex-direction:column; padding-top:env(safe-area-inset-top); }
+  .app-main { display:flex; flex-direction:column; flex:1; }
+  .map-frame { flex:none; height:clamp(210px,32dvh,380px); min-height:0; }
+  .info-panel { flex:1; }
+  .tab-button { flex-direction:column; gap:2px; padding:4px 0; font-size:12px; }
+  .primary-tabs { gap:2px; padding-inline:4px; }
+  .app-footer { padding-bottom:calc(80px + env(safe-area-inset-bottom)); }
+  #routes,.arrival-list { max-height:none; }
+  .arrival-destination { white-space:normal; overflow-wrap:anywhere; font-size:13px; }
+  .panel-copy,.arrival-status { font-size:13px; }
+  .map-heading { display:none; }
+  .search-wrap { flex:1; }
+  .search-feedback:empty { display:none; }
+  .topbar { gap:5px; }
+  #trip-panel { scroll-margin-bottom:90px; }
+}
+
+@media(max-width:900px){
+  .map-caption { display:none; }
+  .map-frame .locate-button { bottom:76px; left:10px; right:auto; }
+  .map-frame .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { margin-bottom:40px; }
+  .map-frame .maplibregl-ctrl-attrib { font-size:9px; }
+  .app-shell,.app-main,.map-column,.map-toolbar,.topbar { min-width:0; max-width:100%; }
+}
+:root[data-theme=dark] .maplibregl-ctrl-group button span { filter:invert(1); }
+
+@media (max-width:350px) { .brand,.topbar-tools { gap:6px; } .brand-name { font-size:18px; } }

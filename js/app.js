@@ -1,3 +1,4 @@
+import { planner, describe } from './trip.js';
 import { APP_CONFIG } from './config.js';
 import { createMap, centerMap, renderStopMarkers, renderEstimatedBusMarkers } from './map.js';
 import { findStops, getFavouriteIds, toggleFavourite, saveLastSelectedStop, getLastSelectedStop } from './stops.js';
@@ -5,7 +6,7 @@ import { getActiveProvider } from './api/registry.js';
 import { applyTranslations, loadLocale } from './i18n.js';
 
 const languageKey = 'composbus:language';
-const themeKey = 'composbus:theme';
+
 const MAX_ARRIVAL_AGE_MS = 90_000;
 const MAX_CLOCK_SKEW_MS = 5_000;
 const state = {
@@ -37,28 +38,32 @@ function announce(text) {
 }
 
 function applyTheme(theme) {
-  const saved = theme || readPreference(themeKey) || 'system';
+  const saved = theme || 'system';
   const dark = saved === 'system'
     ? Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
     : saved === 'dark';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = dark ? '#262d2b' : '#f5f1e8';
   const button = document.getElementById('theme-toggle');
   button.setAttribute('aria-label', state.translate('theme.toggle'));
   button.title = state.translate('theme.toggle');
-  button.querySelector('span').textContent = dark ? '☼' : '◐';
+  button.querySelector('span').textContent = saved === 'system' ? '◐' : dark ? '☾' : '☀';
 }
 
 function setActiveTab(tab) {
   state.activeTab = tab;
   const stops = tab === 'stops';
   document.getElementById('stops-panel').hidden = !stops;
-  document.getElementById('buses-panel').hidden = stops;
+  document.getElementById('buses-panel').hidden = tab !== 'buses';
+  document.getElementById('trip-panel').hidden = tab !== 'trip';
+  document.body.dataset.tab = tab;
+  trip.view(tab);
   document.querySelectorAll('.tab-button').forEach(button => {
     const active = button.dataset.tab === tab;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-selected', String(active));
   });
-  const key = stops ? 'map.statusStops' : 'map.statusBeta';
+  const key = tab === 'trip' ? 'trip.nav' : stops ? 'map.statusStops' : 'map.statusBeta';
   const status = document.getElementById('map-status-text');
   status.dataset.i18n = key;
   status.textContent = state.translate(key);
@@ -66,6 +71,14 @@ function setActiveTab(tab) {
 
 function switchTab(tab) {
   setActiveTab(tab);
+  if (tab === 'trip') {
+    clearArrivalTimer();
+    state.arrivalController?.abort();
+    clearBetaTimer();
+    state.betaController?.abort();
+    renderEstimatedBusMarkers([]);
+    renderStopMarkers(state.stops, selectStop);
+  }
   if (tab === 'stops') {
     clearBetaTimer();
     state.betaController?.abort();
@@ -265,7 +278,7 @@ function renderArrivals(payload) {
       line.textContent = arrival.lineName || state.translate('arrivals.lineUnknown');
       const destination = document.createElement('span');
       destination.className = 'arrival-destination';
-      destination.textContent = arrival.destination || state.translate('arrivals.destinationUnknown');
+      destination.textContent = arrival.destination || '—';
       const time = document.createElement('span');
       time.className = 'arrival-time';
       const formatted = formatArrivalTime(arrival.arrivalAt);
@@ -319,6 +332,8 @@ async function loadArrivals() {
     const payload = await state.provider.getArrivals(stop.id, { signal: controller.signal });
     if (controller.signal.aborted || request !== state.arrivalRequest || state.selectedStop?.id !== stop.id) return;
     renderArrivals(payload);
+    await describe(state.provider, stop, payload.arrivals, mapWithLimit);
+    if (!controller.signal.aborted && request === state.arrivalRequest) renderArrivals(payload);
   } catch (error) {
     if (controller.signal.aborted || request !== state.arrivalRequest) return;
     setArrivalStatus('arrivals.unavailable');
@@ -330,6 +345,7 @@ async function loadArrivals() {
 }
 
 function selectStop(stop) {
+  if (state.activeTab === 'trip') return trip.choose(stop);
   state.selectedStop = stop;
   document.getElementById('stop-placeholder').hidden = true;
   document.getElementById('selected-stop').hidden = false;
@@ -586,7 +602,7 @@ function connectControls() {
     writePreference(languageKey, event.target.value);
     applyTranslations(state.translate);
     setActiveTab(state.activeTab);
-    applyTheme();
+    applyTheme(document.documentElement.dataset.theme);
     setEmptyPanelMode(state.catalogueFailed ? 'failed' : state.provider ? 'ready' : 'pending');
     if (state.selectedStop) {
       renderSelectedStop(state.selectedStop);
@@ -595,8 +611,10 @@ function connectControls() {
     renderFavouriteStops();
   });
   document.getElementById('theme-toggle').addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    writePreference(themeKey, next);
+    const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    const next = document.documentElement.dataset.theme === system
+      ? (system === 'dark' ? 'light' : 'dark') : 'system';
+
     applyTheme(next);
   });
   document.getElementById('favourite-toggle').addEventListener('click', () => {
@@ -629,7 +647,8 @@ function connectControls() {
     }
   });
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
-    if (!readPreference(themeKey)) applyTheme('system');
+
+    applyTheme('system');
   });
 }
 
@@ -641,6 +660,8 @@ async function registerServiceWorker() {
     });
   } catch { /* Offline installation is optional. */ }
 }
+
+const trip = planner(state, findStops, distanceMeters, mapWithLimit, centerMap);
 
 async function start() {
   const locale = await loadLocale(readPreference(languageKey) || navigator.language);
@@ -663,7 +684,7 @@ async function start() {
       document.getElementById('panel-status').textContent = state.translate('panel.updated');
       const saved = getLastSelectedStop();
       const lastStop = saved && state.stops.find(stop => String(stop.id) === String(saved.id));
-      if (lastStop) selectStop(lastStop);
+      if (lastStop && state.activeTab === 'stops') selectStop(lastStop);
     } catch {
       state.stops = [];
       state.provider = null;
@@ -673,7 +694,7 @@ async function start() {
     }
   }
 
-  setActiveTab('stops');
+  setActiveTab(state.activeTab);
   registerServiceWorker();
 }
 

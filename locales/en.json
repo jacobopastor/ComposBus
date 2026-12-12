@@ -78,5 +78,19 @@
   "theme.toggle": "Change theme",
   "location.unsupported": "Location is not available on this device.",
   "location.centered": "Map centred on your location.",
-  "location.denied": "Your location could not be accessed. You can keep using the app without it."
+  "location.denied": "Your location could not be accessed. You can keep using the app without it.",
+  "trip.nav": "Directions",
+  "trip.title": "DIRECT TRIP",
+  "trip.choose": "Choose a destination on the map or search",
+  "trip.gps": "Use my location",
+  "trip.manual": "Or choose a starting stop",
+  "trip.origin": "Search origin",
+  "trip.loading": "Calculating…",
+  "trip.denied": "Location unavailable. Choose a starting stop.",
+  "trip.hint": "Within 1 km as the crow flies. Estimated walk. Times at boarding stop. Tap to locate.",
+  "trip.empty": "No direct route found within 1 km.",
+  "trip.partial": "Some line data is missing.",
+  "trip.walk": "walk",
+  "trip.check": "Check direction",
+  "trip.none": "No reachable prediction"
 }

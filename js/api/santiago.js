@@ -30,7 +30,7 @@ async function fetchJson(url, options = {}) {
 
 async function requestJson(localPath, remoteRequests, options = {}) {
   const attempts = [
-    () => fetchJson(LOCAL + localPath, { signal: options.signal }),
+    ...(['localhost','127.0.0.1'].includes(location.hostname) ? [() => fetchJson(LOCAL + localPath, { signal: options.signal })] : []),
     ...remoteRequests.map(request => () => fetchJson(request.url, {
       method: request.method || 'GET',
       headers: request.body ? { 'Content-Type': 'application/json' } : undefined,
@@ -76,6 +76,7 @@ function normaliseStop(stop) {
 }
 
 function toArrivalTime(item, fetchedAt) {
+  if (Number.isFinite(item.minutosProximoPaso)) return fetchedAt + item.minutosProximoPaso * 60000;
   const absolute = valueFrom(item, 'arrivalAt', 'arrival_at', 'proximoPaso', 'horaLlegada', 'hora');
   if (absolute !== undefined) {
     const parsed = typeof absolute === 'number' ? absolute : Date.parse(String(absolute).replace(' ', 'T'));
@@ -95,6 +96,7 @@ function normaliseArrivals(payload) {
       arrivalAt,
       lineId: String(valueFrom(item, 'sinoptico', 'lineId', 'line_id', 'codigo') ?? line?.id ?? '').trim(),
       lineName: String(valueFrom(item, 'sinoptico', 'lineName', 'line_name', 'nombreLinea', 'nombre') ?? line?.name ?? '').trim(),
+      routeName: item.nombre || '',
       destination: String(valueFrom(item, 'destino', 'destination', 'headsign', 'sentido') ?? '').trim(),
       source: 'realtime'
     };
@@ -151,6 +153,20 @@ export class SantiagoProvider extends TransportProvider {
     (this._stops || []).forEach(stop => stop.lines.forEach(line => known.set(line.id, line)));
     this._lines = [...known.values()];
     return this._lines;
+  }
+
+  // /trayectos/{id}/paradas is a directory, not the travel sequence.
+  async getPaths(line) {
+    const lines = await this.getLines();
+    const id = lines.find(item => item.id === line)?.providerId;
+    if (!id || !/^\d+$/.test(id)) throw Error('Missing line ID');
+    const data = await requestJson('line/' + id, [{url: LEGACY + '/lineas/' + id}]);
+    if (data.sinoptico !== line) throw Error('Unexpected line');
+    return data.trayectos.map(route => {
+      const stops = route.paradas.map(normaliseStop).filter(Boolean);
+      if (stops.length < 2) throw Error('Incomplete route');
+      return {stops, name: route.nombre || stops.at(-1).name};
+    });
   }
 
   async getDirections(line, { signal } = {}) {

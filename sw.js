@@ -1,8 +1,8 @@
-const CACHE_NAME = 'composbus-shell-v2';
+const CACHE_NAME = 'composbus-shell-v5';
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/tokens.css', './css/styles.css', './css/map.css', './css/mobile.css',
-  './js/app.js', './js/config.js', './js/map.js', './js/i18n.js', './js/stops.js',
+  './js/app.js', './js/trip.js', './js/config.js', './js/map.js', './js/i18n.js', './js/stops.js',
   './js/api/provider.js', './js/api/registry.js', './js/api/santiago.js',
   './locales/es.json', './locales/gl.json', './locales/en.json',
   './assets/icons/app-icon.svg', './assets/icons/favicon.svg'

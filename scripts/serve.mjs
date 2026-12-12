@@ -26,6 +26,8 @@ function upstreams(path) {
     { url: `${legacyApi}/paradas`, method: 'POST', body: JSON.stringify({ nombre: '' }) }
   ];
   if (path === '/api/lines') return [{ url: `${monbusApi}/lines` }, { url: `${legacyApi}/lineas` }];
+  const detail = path.match(/^\/api\/line\/(\d+)$/);
+  if (detail) return [{ url: legacyApi + '/lineas/' + detail[1] }];
   let match = path.match(/^\/api\/arrivals\/(\d+)$/);
   if (match) return [{ url: `${monbusApi}/rt/stops/${match[1]}` }, { url: `${legacyApi}/paradas/${match[1]}` }];
   match = path.match(/^\/api\/directions\/(\d+)$/);

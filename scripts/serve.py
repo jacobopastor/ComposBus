@@ -52,6 +52,7 @@ class ComposBusHandler(SimpleHTTPRequestHandler):
             return self.proxy(candidates)
 
         for pattern, candidates in [
+            (r'/api/line/(\d+)', lambda value: [('GET', f'{LEGACY}/lineas/{value}', None)]),
             (r'/api/arrivals/(\d+)', lambda value: [
                 ('GET', f'{MONBUS}/rt/stops/{value}', None),
                 ('GET', f'{LEGACY}/paradas/{value}', None)
