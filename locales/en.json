@@ -119,8 +119,11 @@
   "info.clear": "Clear favourites and preferences",
   "info.confirm": "Clear ComposBus favourites, language and last stop in this browser? The page will reload.",
   "info.blocked": "Could not update storage. Check your browser settings.",
+  "info.maintainer": "Project maintainer",
+  "info.owner": "I maintain ComposBus under the GitHub username @jacobopastor. It is an independent, personal, non-profit project with publicly available source code, no ads and no user tracking.",
   "info.contact": "Contact and rights",
-  "info.rights": "You can reach me as the project maintainer on GitHub for questions or to exercise your rights of access, correction, erasure, objection, restriction and portability where applicable. You may lodge a complaint with the Spanish Data Protection Agency (AEPD).",
+  "info.access": "As the project maintainer, I have no access to any data about your use of ComposBus, including your location, the stops you check, your favourites or the journeys you look up. If you contact me, I can see your profile and the information you share with me.",
+  "info.rights": "You can reach me on GitHub or LinkedIn for questions or to exercise your rights of access, correction, erasure, objection, restriction and portability where applicable. You may lodge a complaint with the Spanish Data Protection Agency (AEPD).",
   "info.public": "GitHub Issues are public. Do not post personal data, locations or trip details. For private matters, first request a private channel without describing your case.",
-  "info.issues": "Contact via GitHub ↗"
+  "info.issues": "Open a public issue on GitHub ↗"
 }

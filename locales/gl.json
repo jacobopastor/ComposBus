@@ -119,8 +119,11 @@
   "info.clear": "Borrar favoritos e preferencias",
   "info.confirm": "Queres borrar os favoritos, o idioma e a última parada de ComposBus neste navegador? Recargarase a páxina.",
   "info.blocked": "Non se puido modificar o almacenamento. Revisa os axustes do navegador.",
+  "info.maintainer": "Responsable do proxecto",
+  "info.owner": "Manteño ComposBus co usuario de GitHub @jacobopastor. É un proxecto persoal e independente, sen ánimo de lucro, con código fonte público e sen publicidade nin seguimento de usuarios.",
   "info.contact": "Contacto e dereitos",
-  "info.rights": "Podes contactar comigo, como responsable do proxecto, a través de GitHub para consultas ou para exercer os teus dereitos de acceso, rectificación, supresión, oposición, limitación e portabilidade cando proceda. Podes reclamar ante a Axencia Española de Protección de Datos (AEPD).",
+  "info.access": "Como responsable do proxecto, non teño acceso a ningún dato sobre o teu uso de ComposBus, incluída a túa localización, as paradas que consultas, os teus favoritos ou os traxectos que buscas. Se contactas comigo, poderei ver o teu perfil e a información que compartas comigo.",
+  "info.rights": "Podes contactar comigo por GitHub ou LinkedIn para consultas ou para exercer os teus dereitos de acceso, rectificación, supresión, oposición, limitación e portabilidade cando proceda. Podes reclamar ante a Axencia Española de Protección de Datos (AEPD).",
   "info.public": "As mensaxes de GitHub Issues son públicas. Non inclúas datos persoais, localizacións nin detalles das túas viaxes. Se precisas privacidade, solicita primeiro unha canle privada sen explicar o teu caso.",
-  "info.issues": "Contactar por GitHub ↗"
+  "info.issues": "Abrir unha incidencia pública en GitHub ↗"
 }
