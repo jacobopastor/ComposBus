@@ -6,11 +6,51 @@ import {distanceMeters} from './location.js';
 import {mapWithLimit} from './pool.js';
 
 import { showPosition, createMap, centerMap, renderStopMarkers, renderEstimatedBusMarkers } from './map.js';
-import { findStops, getFavouriteIds, toggleFavourite, saveLastSelectedStop, getLastSelectedStop } from './stops.js';
+import { findStops, getFavouriteIds, toggleFavourite, forgetLastStop, clearStopPreferences, saveLastSelectedStop, getLastSelectedStop } from './stops.js';
 import { getActiveProvider } from './api/registry.js';
 import { applyTranslations, loadLocale } from './i18n.js';
 
+const rememberKey = 'composbus:remember-stop';
 const languageKey = 'composbus:language';
+
+function setupPrivacy() {
+  const dialog = document.getElementById('privacy');
+  const remember = document.getElementById('remember-stop');
+  const status = document.getElementById('storage-status');
+  const unavailable = () => { status.textContent = state.translate('info.blocked'); };
+  if (readPreference(rememberKey) !== 'yes') {
+    try { forgetLastStop(); } catch { unavailable(); }
+  }
+  document.querySelector('.privacy-link').onclick = () => {
+    remember.checked = readPreference(rememberKey) === 'yes';
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+  remember.onchange = () => {
+    status.textContent = '';
+    try {
+      if (remember.checked) {
+        localStorage.setItem(rememberKey, 'yes');
+        saveLastSelectedStop(state.selectedStop);
+      } else {
+        localStorage.removeItem(rememberKey);
+        forgetLastStop();
+      }
+    } catch {
+      remember.checked = readPreference(rememberKey) === 'yes';
+      unavailable();
+    }
+  };
+  document.getElementById('clear-local').onclick = () => {
+    if (!confirm(state.translate('info.confirm'))) return;
+    try {
+      clearStopPreferences();
+      localStorage.removeItem(rememberKey);
+      localStorage.removeItem(languageKey);
+    } catch { return unavailable(); }
+    location.reload();
+  };
+}
 
 function readPreference(key) {
   try { return localStorage.getItem(key); }
@@ -206,7 +246,7 @@ function selectStop(stop) {
   document.getElementById('clear-search').hidden = false;
   document.getElementById('search-feedback').textContent = stop.name;
   renderSelectedStop(stop);
-  saveLastSelectedStop(stop);
+  if (readPreference(rememberKey) === 'yes') saveLastSelectedStop(stop);
   if (Number.isFinite(stop.longitude) && Number.isFinite(stop.latitude)) centerMap(stop.longitude, stop.latitude, 16);
   announce(stop.name);
   loadArrivals();
@@ -275,6 +315,7 @@ function connectControls() {
   document.getElementById('beta-line').addEventListener('change', () => loadBetaDirections());
   document.getElementById('beta-direction').addEventListener('change', () => loadBetaPositions());
   document.getElementById('beta-refresh').addEventListener('click', () => loadBetaPositions());
+  setupPrivacy();
   document.getElementById('locate-button').addEventListener('click', () => {
     if (!navigator.geolocation) return announce(state.translate('location.unsupported'));
     navigator.geolocation.getCurrentPosition(
@@ -354,7 +395,7 @@ async function start() {
       renderFavouriteStops();
       setEmptyPanelMode('ready');
       document.getElementById('panel-status').textContent = state.translate('panel.updated');
-      const saved = getLastSelectedStop();
+      const saved = readPreference(rememberKey) === 'yes' && getLastSelectedStop();
       const lastStop = saved && state.stops.find(stop => String(stop.id) === String(saved.id));
       if (lastStop && state.activeTab === 'stops') selectStop(lastStop);
     } catch {

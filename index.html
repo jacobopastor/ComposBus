@@ -132,6 +132,7 @@
             <div class="panel-overline" data-i18n="trip.title"></div>
             <h2 id="goal"></h2>
             <button id="gps" data-i18n="trip.gps"></button>
+            <small class="gps-note" data-i18n="info.gps"></small>
             <label for="origin" data-i18n="trip.manual"></label>
             <input id="origin" type="search" autocomplete="off" data-i18n-placeholder="trip.origin">
             <div id="choices"></div>
@@ -161,11 +162,40 @@
       </main>
 
       <footer class="app-footer">
+        <button type="button" class="privacy-link" aria-haspopup="dialog" data-i18n="info.title">Información y privacidad</button>
         <span data-i18n="footer.unofficial">Servicio independiente y no oficial; no afiliado al operador ni al Concello de Santiago.</span>
         <span class="footer-divider" aria-hidden="true">·</span>
         <a href="https://openfreemap.org/" target="_blank" rel="noreferrer" data-i18n="footer.map">Mapa: OpenFreeMap / OpenStreetMap</a>
       </footer>
     </div>
+    <dialog id="privacy" aria-labelledby="privacy-title">
+      <form method="dialog">
+        <h2 id="privacy-title" data-i18n="info.title"></h2>
+        <button autofocus data-i18n="info.close"></button>
+      </form>
+      <article>
+        <p data-i18n="info.about"></p>
+        <p data-i18n="info.code"></p>
+        <a href="https://github.com/jacobopastor/ComposBus" target="_blank" rel="noopener noreferrer" data-i18n="info.repo"></a>
+        <h3 data-i18n="info.service"></h3>
+        <p data-i18n="info.risk"></p>
+        <h3 data-i18n="info.data"></h3>
+        <p data-i18n="info.location"></p>
+        <p data-i18n="info.network"></p>
+        <p data-i18n="info.providers"></p>
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer" data-i18n="info.github"></a>
+        <h3 data-i18n="info.device"></h3>
+        <p data-i18n="info.storage"></p>
+        <label><input id="remember-stop" type="checkbox"> <span data-i18n="info.remember"></span></label>
+        <button type="button" id="clear-local" data-i18n="info.clear"></button>
+        <p role="status" id="storage-status"></p>
+        <h3 data-i18n="info.contact"></h3>
+        <p data-i18n="info.rights"></p>
+        <p data-i18n="info.public"></p>
+        <a href="https://github.com/jacobopastor/ComposBus/issues" target="_blank" rel="noopener noreferrer" data-i18n="info.issues"></a>
+        · <a href="https://www.aepd.es/" target="_blank" rel="noopener noreferrer">AEPD</a>
+      </article>
+    </dialog>
     <div id="announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
   </body>
 </html>

@@ -56,3 +56,14 @@ export function getLastSelectedStop() {
   }
 }
 
+
+export function forgetLastStop() {
+  cachedLastStop = null;
+  localStorage.removeItem(LAST_STOP_KEY);
+}
+
+export function clearStopPreferences() {
+  cachedFavouriteIds = [];
+  localStorage.removeItem(FAVORITES_KEY);
+  forgetLastStop();
+}

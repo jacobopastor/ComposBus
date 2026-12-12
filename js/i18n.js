@@ -23,6 +23,9 @@ export async function loadLocale(preferredLanguage) {
 }
 
 export function applyTranslations(translate) {
+  const locate = document.getElementById('locate-button');
+  locate.title = translate('info.gps');
+  locate.setAttribute('aria-description', locate.title);
   document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = translate(element.dataset.i18n); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(element => { element.placeholder = translate(element.dataset.i18nPlaceholder); });
   document.querySelectorAll('[data-i18n-title]').forEach(element => { element.title = translate(element.dataset.i18nTitle); });

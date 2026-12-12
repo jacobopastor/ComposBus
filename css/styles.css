@@ -173,3 +173,19 @@ a { color: var(--sage-dark); }
   font-weight: 700;
 }
 #update-app { position:fixed; z-index:50; top:12px; left:50%; transform:translateX(-50%); background:var(--sage-dark); color:var(--paper-light); border:0; border-radius:18px; padding:12px; }
+
+.app-footer { flex-wrap: wrap; }
+.privacy-link { background: transparent; border: 0; color: var(--sage-dark); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; font-weight: 600; min-height: 40px; }
+.gps-note { display: block; font-size: 12px; color: var(--ink-soft); line-height: 1.45; }
+#privacy { margin: auto; padding: 0; width: min(94vw, 600px); max-height: 88dvh; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--paper-light); color: var(--charcoal); overscroll-behavior: contain; }
+#privacy::backdrop { background: rgb(12 22 18 / 55%); }
+body:has(#privacy[open]) { overflow: hidden; }
+#privacy form { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--paper); border-bottom: 1px solid var(--line); padding: 12px 18px; }
+#privacy h2 { font: 600 21px/1.2 var(--font-serif); margin: 0; }
+#privacy article { padding: 4px 20px 28px; font-size: 15px; line-height: 1.55; }
+#privacy p { margin: 12px 0; }
+#privacy h3 { margin: 22px 0 6px; font-size: 17px; }
+#privacy a { color: var(--sage-dark); text-decoration: underline; text-underline-offset: 3px; }
+#privacy button { background: var(--paper-deep); border: 1px solid var(--line); border-radius: var(--radius-sm); min-height: 44px; padding: 8px 12px; color: inherit; }
+#privacy label { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 8px; }
+#privacy input { width: 20px; height: 20px; flex: none; accent-color: var(--sage-dark); }
