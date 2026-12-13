@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://*.openfreemap.org; connect-src 'self' https://*.openfreemap.org https://unpkg.com https://app.tussa.org https://monbus.es https://streleira.org; worker-src 'self' blob: https://unpkg.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://*.openfreemap.org; connect-src 'self' https://photon.komoot.io https://*.openfreemap.org https://unpkg.com https://app.tussa.org https://monbus.es https://streleira.org; worker-src 'self' blob: https://unpkg.com; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f5f1e8">
     <meta name="description" content="ComposBus, información de transporte urbano de Santiago de Compostela.">
@@ -18,10 +18,10 @@
     <link rel="stylesheet" href="./css/styles.css">
     <link rel="stylesheet" href="./css/map.css">
     <link rel="stylesheet" href="./css/mobile.css">
-    <button id="update-app" hidden data-i18n="update.reload"></button>
     <script type="module" src="./js/app.js"></script>
   </head>
-  <body>
+  <body data-tab="trip">
+    <button id="update-app" hidden data-i18n="update.reload"></button>
     <div class="app-shell">
       <header class="topbar">
         <a class="brand" href="./" aria-label="ComposBus, inicio">
@@ -37,17 +37,12 @@
         </div>
       </header>
 
-      <nav class="primary-tabs" role="tablist" aria-label="Navegación principal">
-        <button class="tab-button is-active" id="tab-stops" type="button" role="tab" aria-selected="true" aria-controls="app-view" data-tab="stops">
-          <span class="tab-glyph" aria-hidden="true">○</span><span data-i18n="nav.stops">Paradas</span>
-        </button>
-        <button class="tab-button" role="tab" aria-selected="false" aria-controls="app-view" data-tab="trip"><span class="tab-glyph" aria-hidden="true">◎</span><span data-i18n="trip.nav">Cómo llegar</span></button>
-        <button class="tab-button" id="tab-buses" type="button" role="tab" aria-selected="false" aria-controls="app-view" data-tab="buses">
-          <span class="tab-glyph" aria-hidden="true">↗</span><span data-i18n="nav.buses">Autobuses (beta)</span>
-        </button>
+      <nav class="primary-tabs" role="tablist" aria-label="ComposBus">
+        <button class="tab-button is-active" id="tab-trip" type="button" role="tab" aria-selected="true" aria-controls="app-view" data-tab="trip"><span class="tab-glyph" aria-hidden="true">◎</span><span data-i18n="trip.nav">Cómo llegar</span></button>
+        <button class="tab-button" id="tab-stops" type="button" role="tab" aria-selected="false" aria-controls="app-view" data-tab="stops" tabindex="-1"><span class="tab-glyph" aria-hidden="true">○</span><span data-i18n="nav.stops">Info paradas</span></button>
       </nav>
 
-      <main class="app-main" id="app-view">
+      <main class="app-main" id="app-view" role="tabpanel" aria-labelledby="tab-trip">
         <section class="map-column" aria-label="Mapa y búsqueda de paradas">
           <div class="map-toolbar">
             <div class="map-heading">
@@ -59,7 +54,7 @@
               <span class="search-icon" aria-hidden="true">⌕</span>
               <input id="stop-search" type="search" autocomplete="off" placeholder="Buscar por parada o número" data-i18n-placeholder="search.placeholder">
               <button id="clear-search" class="clear-search" type="button" aria-label="Borrar búsqueda" title="Borrar búsqueda" hidden>×</button>
-              <div id="search-results" class="search-results" role="listbox" aria-label="Resultados de búsqueda" hidden></div>
+              <div id="search-results" class="search-results" role="group" aria-label="Resultados de búsqueda" hidden></div>
             </div>
           </div>
           <div class="map-frame">
@@ -78,7 +73,7 @@
         </section>
 
         <aside class="info-panel">
-          <section id="stops-panel" class="panel-content">
+          <section id="stops-panel" hidden class="panel-content">
             <div class="panel-overline"><span class="ticket-stub" aria-hidden="true"></span><span data-i18n="panel.stopsEyebrow">INFORMACIÓN DE PARADAS</span></div>
             <div id="stop-placeholder">
             <div class="panel-message">
@@ -128,35 +123,25 @@
             <div class="panel-footer"><span class="mini-line" aria-hidden="true"></span><span id="panel-status" data-i18n="panel.updated">Datos pendientes de validación</span></div>
           </section>
 
-          <section id="trip-panel" class="panel-content" hidden>
-            <div class="panel-overline" data-i18n="trip.title"></div>
-            <h2 id="goal"></h2>
-            <button id="gps" data-i18n="trip.gps"></button>
-            <small class="gps-note" data-i18n="info.gps"></small>
-            <label for="origin" data-i18n="trip.manual"></label>
-            <input id="origin" type="search" autocomplete="off" data-i18n-placeholder="trip.origin">
-            <div id="choices"></div>
+          <section id="trip-panel" class="panel-content">
+            <h2 class="sr-only" data-i18n="trip.nav"></h2>
+            <div class="journey-field">
+              <label for="origin" data-i18n="trip.from"></label>
+              <input id="origin" type="search" autocomplete="off" enterkeyhint="search" data-i18n-placeholder="trip.origin" aria-describedby="map-hint">
+              <button id="gps" type="button" aria-describedby="gps-note"><span aria-hidden="true">◎</span><span class="sr-only" data-i18n="trip.gps"></span></button>
+            </div>
+            <div id="origin-list" class="pick-list"></div>
+            <div class="journey-field">
+              <label for="destination" data-i18n="trip.to"></label>
+              <input id="destination" type="search" disabled autocomplete="off" enterkeyhint="search" data-i18n-placeholder="trip.destination" aria-describedby="map-hint">
+            </div>
+            <div id="destination-list" class="pick-list"></div>
+            <p id="map-hint" tabindex="-1" aria-live="polite"></p>
+            <button type="button" id="change-stop" hidden data-i18n="trip.change"></button>
+            <div id="nearby" class="pick-list"></div>
             <p id="notice" role="status"></p>
             <div id="routes"></div>
-          </section>
-          <section id="buses-panel" class="panel-content beta-panel" hidden>
-            <div class="panel-overline"><span class="ticket-stub ticket-stub--beta" aria-hidden="true"></span><span data-i18n="beta.eyebrow">SEGUIMIENTO EXPERIMENTAL</span></div>
-            <div class="beta-label"><span aria-hidden="true">✳</span> <span data-i18n="beta.badge">BETA · EN PRUEBAS</span></div>
-            <h2 data-i18n="beta.title">Autobuses en ruta</h2>
-            <p class="panel-copy" data-i18n="beta.copy">Esta vista estimará la posición de los autobuses a partir de las llegadas previstas en paradas consecutivas.</p>
-            <div class="beta-warning"><span class="warning-mark" aria-hidden="true">!</span><p data-i18n="beta.warning">Función experimental. Las posiciones estimadas pueden no coincidir con la ubicación real de los vehículos.</p></div>
-            <div class="beta-controls">
-              <label for="beta-line" data-i18n="beta.lineLabel">Línea</label>
-              <select id="beta-line" aria-label="Línea"><option value="" data-i18n="beta.selectLine">Elige una línea</option></select>
-              <label for="beta-direction" data-i18n="beta.directionLabel">Sentido</label>
-              <select id="beta-direction" aria-label="Sentido" disabled><option value="" data-i18n="beta.selectDirection">Elige un sentido</option></select>
-              <button id="beta-refresh" type="button" class="refresh-button" data-i18n="beta.refresh">Actualizar posiciones</button>
-            </div>
-            <details id="full-route" hidden><summary data-i18n="route.all"></summary><div></div></details>
-            <p id="beta-status" class="beta-status" role="status" aria-live="polite" data-i18n="beta.waitingCopy">El seguimiento se activará cuando estén disponibles las rutas, las secuencias de paradas y las predicciones de llegada.</p>
-            <ol id="beta-position-list" class="beta-position-list"></ol>
-            <div id="beta-empty" class="beta-empty" hidden><span class="beta-route-icon" aria-hidden="true">A · · B</span><strong data-i18n="beta.waitingTitle">Esperando datos verificados</strong><p data-i18n="beta.waitingCopy">El seguimiento se activará cuando estén disponibles las rutas, las secuencias de paradas y las predicciones de llegada.</p></div>
-            <div class="panel-footer"><span class="mini-line mini-line--beta" aria-hidden="true"></span><span data-i18n="beta.status">Estimaciones todavía no disponibles</span></div>
+            <small class="gps-note" id="gps-note" data-i18n="info.gps"></small>
           </section>
         </aside>
       </main>
@@ -181,6 +166,9 @@
         <p data-i18n="info.risk"></p>
         <h3 data-i18n="info.data"></h3>
         <p data-i18n="info.location"></p>
+        <p data-i18n="info.search"></p>
+        <a href="https://www.catastro.hacienda.gob.es/webinspire/index.html" rel="noopener noreferrer" target="_blank">Dirección General del Catastro · INSPIRE ↗</a>
+        · <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">© OpenStreetMap ↗</a>
         <p data-i18n="info.network"></p>
         <p data-i18n="info.providers"></p>
         <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer" data-i18n="info.github"></a>

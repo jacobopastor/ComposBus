@@ -2,11 +2,13 @@
 
 ComposBus is an independent, unofficial web application for Santiago de Compostela public transport. It is designed for GitHub Pages and mobile browsers.
 
-The app loads Santiago stop locations and arrival estimates from community-documented transport endpoints. Search by stop, code or line, select a stop on the map, save favourites, and refresh arrivals. The Buses (beta) tab estimates rough positions along a route from adjacent arrival predictions; it does not show GPS positions.
+The app loads Santiago stop locations and arrival estimates from community-documented transport endpoints. Search by stop, code or line, select a stop on the map, save favourites, and refresh arrivals.
 
-Use **Cómo llegar** to choose a destination and either GPS or a nearby stop as origin. The planner ranks direct trips using straight-line walking distances and estimated boarding times. Open a card for intermediate stops and the destination. The map highlights the origin and boarding stop.
+**Cómo llegar** starts with the origin. Use GPS, a map point, a stop or a street address. For the destination, select a stop directly or pick one of the five numbered stops closest to the chosen point. Estimates use straight-line distances and direct bus routes. **Info paradas** provides stop arrivals and favourites.
 
-Production: https://jacobopastor.github.io/ComposBus/ (main). Version v1.0.0 records the baseline. Test codex/optimization locally before merging.
+Street searches use a local index adapted from the [Dirección General del Catastro INSPIRE AD dataset](https://www.catastro.hacienda.gob.es/webinspire/index.html) for Santiago de Compostela (15079). To rebuild, install pyproj and run `python scripts/build-addresses.py A.ES.SDGC.AD.15079.zip`. The app uses approximate locations for navigation. Only an explicit Photon search sends the entered place name to photon.komoot.io (OpenStreetMap data).
+
+Production: https://jacobopastor.github.io/ComposBus/ (main).
 
 Run the offline regression suite with Node 24: `node --test tests/core.test.mjs`. No package install is required.
 

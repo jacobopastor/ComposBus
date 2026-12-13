@@ -1,77 +1,215 @@
-import {showPosition, clearBoarding} from './map.js';
+import {showPosition, showJourney} from './map.js';
+import {streetIndex, addresses, closestStops, searchMap} from './places.js';
 import {paths, candidatesForLine, stopList} from './routes.js';
+
 export function planner(state, find, distance, pool) {
   const el = id => document.getElementById(id);
   const t = key => state.translate('trip.' + key);
-  const input = el('origin');
-  const search = el('stop-search');
-  let goal, origin, revision = 0, timer;
-  let expanded, controller;
+  const from = el('origin'), to = el('destination');
+  let goal, origin, target, revision = 0, timer, expanded, controller;
+  let streets = [], nearby = [], editing = from, lookup;
+  const active = () => state.activeTab === 'trip';
+  const label = stop => stop.name + ' · ' + stop.code;
+  const listFor = field => el(field.id + '-list');
+  const status = text => { el('notice').textContent = text; };
+  const hint = () => {
+    el('map-hint').textContent = t(!origin || editing === from ? 'startHint' :
+      !goal ? target ? 'nearHint' : 'endHint' : 'selected') + (goal ? ' · ' + label(goal) : '');
+  };
+
+  function dismiss() {
+    lookup?.abort();
+    lookup = null;
+    listFor(from).replaceChildren();
+    listFor(to).replaceChildren();
+  }
   function reset(refresh = false) {
     if (!refresh) {
+      dismiss();
       expanded = null;
-      clearBoarding();
+      el('routes').replaceChildren();
     }
     controller?.abort();
     clearTimeout(timer);
     revision++;
-    if (!refresh) el('routes').replaceChildren();
-    el('notice').textContent = '';
+    status('');
   }
   function button(parent, title, action) {
     const node = document.createElement('button');
+    node.type = 'button';
     node.textContent = title;
     node.onclick = action;
     parent.append(node);
     return node;
   }
-  function draw() {
-    el('goal').textContent = goal ? goal.name + ' · ' + goal.code : t('choose');
-    el('gps').disabled = !goal;
-    input.disabled = !goal;
+  function redraw() {
+    if (!active()) return;
+    if (!origin) { showJourney(null,null,[]); hint(); return; }
+    showJourney(origin, target || goal, goal ? [] : nearby, origin.name, target?.name || goal?.name,
+      target && goal ? goal : null);
+    hint();
   }
-  function choose(stop) {
+  function revealMap() {
+    const next = !goal && !target ? to : el('map-hint');
+    if (next === to && matchMedia('(pointer:coarse)').matches) document.activeElement?.blur();
+    else next.focus({preventScroll:true});
+    if (matchMedia('(max-width:900px)').matches) el('map').scrollIntoView({block:'start'});
+  }
+  function showNearby() {
+    const container = el('nearby');
+    container.replaceChildren();
+    nearby = target ? closestStops(state.stops,target) : [];
+    for (const [i,{stop,meters}] of nearby.entries()) {
+      const row = button(container,label(stop),()=>finish(stop));
+      row.setAttribute('aria-pressed',String(goal?.id === stop.id));
+      const badge = document.createElement('b');
+      badge.textContent = i+1;
+      const length = document.createElement('small');
+      length.textContent = Math.round(meters)+' m';
+      row.prepend(badge);
+      row.append(length);
+    }
+    container.hidden = !!goal || !origin;
+    el('change-stop').hidden = !(origin && target && goal);
+  }
+  function update() {
+    to.disabled = !origin;
+    showNearby();
+    redraw();
+    if (target && !state.stops.length && !state.catalogueFailed) status(state.translate('search.pending'));
+    if (state.catalogueFailed) status(state.translate('panel.catalogueUnavailable'));
+    else if (origin && goal) calculate();
+  }
+  function start(point) {
+    reset();
+    origin = point;
+    from.value = point.name;
+    editing = to;
+    update();
+    revealMap();
+  }
+  function destination(point) {
+    reset();
+    target = point;
+    goal = null;
+    editing = to;
+    to.value = point.name;
+    update();
+    revealMap();
+  }
+  function finish(stop) {
     reset();
     goal = stop;
-    search.value = stop.name;
-    el('search-results').hidden = true;
-    el('search-feedback').textContent = stop.name;
-    el('clear-search').hidden = false;
-    draw();
-    if (origin) calculate();
-    if (matchMedia('(max-width:900px)').matches) el('trip-panel').scrollIntoView({block:'nearest'});
+    editing = to;
+    to.value = target?.name || label(stop);
+    update();
+    revealMap();
   }
-  input.oninput = () => {
-    reset();
-    origin = null;
-    const list = el('choices');
-    list.replaceChildren();
-    for (const stop of find(state.stops, input.value)) {
-      button(list, stop.name + ' · ' + stop.code, () => {
-        origin = stop;
-        input.value = stop.name;
-        list.replaceChildren();
-        calculate();
-      });
+  el('change-stop').onclick = () => destination(target);
+  function choose(stop) {
+    if (editing === from || !origin) start({...stop,name:label(stop)});
+    else {
+      if (goal) target = null;
+      finish(stop);
     }
-    if (input.value && !list.childElementCount) list.textContent = state.translate('search.noMatches');
-  };
-  el('gps').onclick = () => {
+  }
+  function mapPoint(point) {
+    if (!active()) return;
+    point.name = t('point') + ' · ' + point.latitude.toFixed(5) + ', ' + point.longitude.toFixed(5);
+    if (!origin || editing === from) start(point);
+    else destination(point);
+  }
+  function locate() {
     reset();
     const id = revision;
-    origin = null;
-    input.value = '';
-    el('choices').replaceChildren();
-    el('notice').textContent = t('loading');
-    const fail = () => { if (id === revision) el('notice').textContent = t('denied'); };
+    status(t('loading'));
+    const fail = () => { if (id === revision) status(t('denied')); };
     if (!navigator.geolocation) return fail();
-    navigator.geolocation.getCurrentPosition(position => {
-      if (id !== revision) return;
-      origin = position.coords;
-      showPosition(origin, state.translate('route.you'));
-      if (!document.hidden) calculate();
-    }, fail, {timeout: 10000, maximumAge: 30000});
-  };
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      if (id === revision && active()) start({name:state.translate('route.you'),latitude:coords.latitude,longitude:coords.longitude,gps:true});
+    }, fail, {timeout:10000,maximumAge:30000});
+  }
+  el('gps').onclick = locate;
+  function placeButton(field,point) {
+    return button(listFor(field),point.name,()=>field === from ? start(point) : destination(point));
+  }
+  async function external(field) {
+    const q = field.value.trim();
+    if (q.length < 2) return;
+    dismiss();
+    const task = lookup = new AbortController();
+    const timeout = setTimeout(()=>task.abort(),9000);
+    status(t('loading'));
+    try {
+      const results = await searchMap(q,task.signal);
+      if (lookup !== task) return;
+      status(results.length ? '© OpenStreetMap · Photon' : state.translate('search.noMatches'));
+      for (const point of results) placeButton(field,point).className = 'external-result';
+      listFor(field).firstChild?.focus();
+    } catch {
+      if (lookup === task) status(t('offline'));
+    } finally { clearTimeout(timeout); }
+  }
+  function suggest(field) {
+    dismiss();
+    const q = field.value.trim();
+    const list = listFor(field);
+    if (!q) return;
+    for (const point of addresses(streets,q)) placeButton(field,point);
+    for (const stop of find(state.stops,q).filter(s=>Number.isFinite(s.latitude) && Number.isFinite(s.longitude)).slice(0,5)) {
+      button(list,t('stop')+' · '+label(stop),()=>choose(stop));
+    }
+    if (q.length >= 2) {
+      const remote = button(list,t('external'),()=>external(field));
+      remote.className = 'external-search';
+    }
+  }
+  for (const field of [from,to]) {
+    const list = listFor(field);
+    field.onfocus = () => {
+      if (field !== editing) { dismiss(); if (!goal) status(''); }
+      editing = field;
+      hint();
+      if (field.value) field.select();
+    };
+    field.oninput = () => {
+      editing = field;
+      reset();
+      if (field === from) {
+        origin = null;
+        to.disabled = true;
+      } else {
+        goal = target = null;
+      }
+      showNearby();
+      redraw();
+      suggest(field);
+    };
+    field.onkeydown = event => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape' && list.childElementCount) {
+        event.preventDefault();
+        dismiss();
+      }
+      if (event.key === 'ArrowDown' || event.key === 'Enter') {
+        event.preventDefault();
+        if (event.key === 'Enter' && !list.firstChild?.classList.contains('external-search')) list.firstChild?.click();
+        else list.firstChild?.focus();
+      }
+    };
+    list.onkeydown = event => {
+      if (!['ArrowDown','ArrowUp','Escape'].includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === 'Escape') { dismiss(); field.focus(); }
+      else if (event.key === 'ArrowUp') (event.target.previousElementSibling || field).focus();
+      else event.target.nextElementSibling?.focus();
+    };
+  }
+  fetch(new URL('../assets/santiago.json',import.meta.url)).then(r=>r.json()).then(data=>{
+    streets = streetIndex(data);
+    if (active() && document.activeElement === editing && !lookup && editing.value && !listFor(editing).querySelector('.external-result')) suggest(editing);
+  }).catch(()=>{ streets = []; });
+
   async function calculate() {
     reset(true);
     controller = new AbortController();
@@ -128,7 +266,7 @@ export function planner(state, find, distance, pool) {
         if (open) {
           showPosition(start, start.name || state.translate('route.you'), row.stop);
           if (matchMedia('(max-width:900px)').matches) el('map').scrollIntoView({block:'center'});
-        } else clearBoarding();
+        } else redraw();
       });
       const detail = document.createElement('span');
       detail.textContent = Math.round(row.meters) + ' m · ≈ ' + row.walk + ' min ' + t('walk') +
@@ -149,25 +287,21 @@ export function planner(state, find, distance, pool) {
     if (document.hidden) { clearTimeout(timer); controller?.abort(); return; }
     if (state.activeTab === 'trip' && goal && origin) calculate();
   });
-  function clearGoal() {
-    if (state.activeTab !== 'trip') return;
+  return { choose, mapPoint, locate, redraw, ready() {
+    if (!active()) return;
+    update();
+    if (document.activeElement === editing && !lookup && !goal && !target) suggest(editing);
+  }, view(tab) {
     reset();
-    goal = null;
-    draw();
-  }
-  search.addEventListener('input', clearGoal);
-  el('clear-search').addEventListener('click', clearGoal);
-  return { choose, view(tab) {
-    reset();
-    const active = tab === 'trip';
-    search.value = (active ? goal : state.selectedStop)?.name || '';
+    const search = el('stop-search');
+    search.value = state.selectedStop?.name || '';
     el('search-results').hidden = true;
     el('clear-search').hidden = !search.value;
     el('search-feedback').textContent = '';
-    search.placeholder = active ? t('choose') : state.translate('search.placeholder');
-    if (active) {
-      draw();
-      if (goal && origin) calculate();
-    }
+    if (tab === 'trip') {
+      if (origin?.gps) from.value = origin.name = state.translate('route.you');
+      editing = origin ? to : from;
+      update();
+    } else showJourney(null,null,[]);
   }};
 }

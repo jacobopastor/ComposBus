@@ -19,11 +19,7 @@
   .panel-copy { font-size: 12px; line-height: 1.5; }
   .feed-note { padding: 10px 11px; }
   .feed-note p { font-size: 10px; }
-  .beta-panel { padding-top: 17px; }
-  .beta-label { margin-top: 14px; }
-  .beta-panel h2 { font-size: 24px; margin-top: 9px; }
-  .beta-warning { margin-top: 12px; padding: 9px 10px; }
-  .beta-empty { padding: 12px 2px; }
+
   .app-footer { grid-row: 3; min-height: 28px; padding: 0 0 calc(62px + env(safe-area-inset-bottom)); border-top: 0; font-size: 9px; }
 }
 @media (max-width: 600px) {
@@ -55,7 +51,7 @@
 @media (max-height: 720px) and (max-width: 900px) {
   .app-main { grid-template-rows: minmax(245px, 42dvh) minmax(210px, 1fr); }
   .panel-message { padding: 7px 0 10px; }
-  .beta-label { margin-top: 9px; }
+
 }
 
 @media (max-width: 900px) {
@@ -73,7 +69,6 @@
   .arrival-row { column-gap: 6px; padding: 7px; }
   .arrival-status { font-size: 9px; }
 }
-
 
 @media(max-width:900px) {
   .app-shell { display:flex; flex-direction:column; padding-top:env(safe-area-inset-top); }
@@ -101,5 +96,8 @@
   .app-shell,.app-main,.map-column,.map-toolbar,.topbar { min-width:0; max-width:100%; }
 }
 
-
 @media (max-width:350px) { .brand,.topbar-tools { gap:6px; } .brand-name { font-size:18px; } }
+
+@media (max-width: 420px) {
+  body[data-tab="trip"] .map-frame { min-height:252px; }
+}

@@ -1,3 +1,5 @@
+import {addresses, streetIndex, closestStops, searchMap} from '../js/places.js';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {estimatePositions} from '../js/buses.js';
@@ -62,4 +64,43 @@ test('A view cannot modify cached arrival data seen by another view', async()=>{
   provider.fetchArrivals = async()=>({fetchedAt:1,arrivals:[arrival('L5',3)]});
   (await provider.getArrivals(48)).arrivals[0].destination='test';
   assert.equal((await provider.getArrivals(48)).arrivals[0].destination,undefined);
+});
+
+const streets = streetIndex(JSON.parse(readFileSync(new URL('../assets/santiago.json',import.meta.url))));
+test('Santiago address search tolerates language, punctuation and accents', () => {
+  const [point] = addresses(streets,'Rúa do Franco, 12');
+  assert.equal(point.name,'Rúa Franco, 12');
+  assert.ok(distanceMeters(point,{latitude:42.87859,longitude:-8.54522})<3);
+  assert.deepEqual(addresses(streets,'Calle del Franco 12')[0],point);
+  assert.equal(addresses(streets,'Avenida de Rosalía de Castro')[0].name,'Avenida Rosalia De Castro');
+  assert.equal(addresses(streets,'048').length,0);
+  assert.equal(addresses(streets,'Franco 99999').length,0);
+});
+
+test('Nearby choices skip missing coordinates, sort by distance and cap at five',()=>{
+  const points = [1,6,2,4,3,5].map(i=>({id:i,latitude:42.88,longitude:-8.54+i*.001}));
+  const near = closestStops([{latitude:null,longitude:null},...points],a);
+  assert.deepEqual(near.map(row=>row.stop.id),[1,2,3,4,5]);
+  assert.ok(near[0].meters>75 && near[0].meters<90);
+});
+
+test('Photon receives the query and a fixed regional bias with no credentials',async t=>{
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(url.host,'photon.komoot.io');
+    assert.equal(url.searchParams.get('q'),'Catedral Santiago');
+    assert.equal(url.searchParams.get('lat'),'42.8782');
+    assert.equal(options.credentials,'omit');
+    return Response.json({features:[{properties:{name:'Catedral'},geometry:{coordinates:[-8.54,42.88]}}]});
+  });
+  assert.deepEqual(await searchMap('Catedral Santiago'),[{name:'Catedral',longitude:-8.54,latitude:42.88}]);
+});
+
+test('Both tabs and the trip planner have translations in all supported languages',()=>{
+  const html = readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.deepEqual([...html.matchAll(/role="tab"[^>]+data-tab="(.*?)"/g)].map(m=>m[1]),['trip','stops']);
+  const keys = [...html.matchAll(/data-i18n(?:-placeholder|-title)?="(.*?)"/g)].map(m=>m[1]);
+  for (const locale of ['es','gl','en']) {
+    const data = JSON.parse(readFileSync(new URL('../locales/'+locale+'.json',import.meta.url)));
+    for (const key of keys) assert.ok(data[key],locale+': '+key);
+  }
 });

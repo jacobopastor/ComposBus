@@ -1,11 +1,10 @@
 import {planner} from './trip.js';
 import {state} from './state.js';
 import {loadArrivals, clearArrivalTimer, fillOnward} from './arrivals.js';
-import {initializeBeta, loadBetaDirections, loadBetaPositions, clearBetaTimer} from './buses.js';
 import {distanceMeters} from './location.js';
 import {mapWithLimit} from './pool.js';
 
-import { showPosition, createMap, centerMap, renderStopMarkers, renderEstimatedBusMarkers } from './map.js';
+import { showPosition, createMap, centerMap, renderStopMarkers } from './map.js';
 import { findStops, getFavouriteIds, toggleFavourite, forgetLastStop, clearStopPreferences, saveLastSelectedStop, getLastSelectedStop } from './stops.js';
 import { getActiveProvider } from './api/registry.js';
 import { applyTranslations, loadLocale } from './i18n.js';
@@ -85,16 +84,17 @@ function setActiveTab(tab) {
   state.activeTab = tab;
   const stops = tab === 'stops';
   document.getElementById('stops-panel').hidden = !stops;
-  document.getElementById('buses-panel').hidden = tab !== 'buses';
   document.getElementById('trip-panel').hidden = tab !== 'trip';
   document.body.dataset.tab = tab;
+  document.getElementById('app-view').setAttribute('aria-labelledby', 'tab-' + tab);
   trip.view(tab);
   document.querySelectorAll('.tab-button').forEach(button => {
     const active = button.dataset.tab === tab;
+    button.tabIndex = active ? 0 : -1;
     button.classList.toggle('is-active', active);
     button.setAttribute('aria-selected', String(active));
   });
-  const key = tab === 'trip' ? 'trip.nav' : stops ? 'map.statusStops' : 'map.statusBeta';
+  const key = tab === 'trip' ? 'trip.nav' : 'map.statusStops';
   const status = document.getElementById('map-status-text');
   status.dataset.i18n = key;
   status.textContent = state.translate(key);
@@ -105,24 +105,10 @@ function switchTab(tab) {
   if (tab === 'trip') {
     clearArrivalTimer();
     state.arrivalController?.abort();
-    clearBetaTimer();
-    state.betaController?.abort();
-    renderEstimatedBusMarkers([]);
-    renderStopMarkers(state.stops, selectStop);
-  }
-  if (tab === 'stops') {
-    clearBetaTimer();
-    state.betaController?.abort();
-    state.betaRequest += 1;
-    renderEstimatedBusMarkers([]);
-    renderStopMarkers(state.stops, selectStop);
-    if (state.selectedStop && state.provider) loadArrivals();
-  }
-  if (tab === 'buses') {
-    clearArrivalTimer();
-    state.arrivalController?.abort();
-
-    initializeBeta();
+  } else if (state.selectedStop && state.provider) {
+    loadArrivals();
+    const {longitude,latitude} = state.selectedStop;
+    if (Number.isFinite(longitude) && Number.isFinite(latitude)) centerMap(longitude,latitude,16);
   }
 }
 
@@ -226,7 +212,6 @@ function showSearchResults(query) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'search-result';
-    button.setAttribute('role', 'option');
     button.textContent = stop.name + ' · ' + (stop.code || stop.id);
     button.addEventListener('click', () => {
       selectStop(stop);
@@ -272,6 +257,14 @@ function setEmptyPanelMode(mode) {
 }
 
 function connectControls() {
+  document.querySelector('.primary-tabs').onkeydown = event => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    const first = event.key === 'Home' || (event.key !== 'End' && state.activeTab === 'stops');
+    const tab = document.getElementById(first ? 'tab-trip' : 'tab-stops');
+    tab.focus();
+    tab.click();
+  };
   document.querySelectorAll('.tab-button').forEach(button => button.addEventListener('click', () => switchTab(button.dataset.tab)));
   const search = document.getElementById('stop-search');
   search.addEventListener('input', () => showSearchResults(search.value));
@@ -294,7 +287,7 @@ function connectControls() {
     setEmptyPanelMode(state.catalogueFailed ? 'failed' : state.provider ? 'ready' : 'pending');
     if (state.selectedStop) {
       renderSelectedStop(state.selectedStop);
-      loadArrivals();
+      if (state.activeTab === 'stops') loadArrivals();
     }
     renderFavouriteStops();
   });
@@ -312,14 +305,13 @@ function connectControls() {
     renderFavouriteStops();
   });
   document.getElementById('refresh-arrivals').addEventListener('click', () => loadArrivals());
-  document.getElementById('beta-line').addEventListener('change', () => loadBetaDirections());
-  document.getElementById('beta-direction').addEventListener('change', () => loadBetaPositions());
-  document.getElementById('beta-refresh').addEventListener('click', () => loadBetaPositions());
   setupPrivacy();
   document.getElementById('locate-button').addEventListener('click', () => {
+    if (state.activeTab === 'trip') return trip.locate();
     if (!navigator.geolocation) return announce(state.translate('location.unsupported'));
     navigator.geolocation.getCurrentPosition(
       position => {
+        if (state.activeTab !== 'stops') return;
         showPosition(position.coords, state.translate('route.you'));
         announce(state.translate('location.centered'));
       },
@@ -331,10 +323,6 @@ function connectControls() {
     if (document.hidden) {
       clearArrivalTimer();
       state.arrivalController?.abort();
-      clearBetaTimer();
-      state.betaController?.abort();
-    } else if (state.activeTab === 'buses') {
-      initializeBeta();
     } else if (state.selectedStop && state.provider && state.activeTab === 'stops') {
       loadArrivals();
     }
@@ -378,8 +366,10 @@ async function start() {
   applyTranslations(state.translate);
   applyTheme();
   connectControls();
+  setActiveTab(state.activeTab);
   registerServiceWorker();
-  const mapReady = createMap();
+  const mapReady = createMap(trip.mapPoint);
+  mapReady.then(trip.redraw);
 
   state.provider = getActiveProvider();
   if (state.provider) {
@@ -387,6 +377,7 @@ async function start() {
       state.stops = await state.provider.getStops();
       mapReady.then(() => {
         renderStopMarkers(state.stops, selectStop);
+        trip.redraw();
         const stop = state.selectedStop;
         if (state.activeTab === 'stops' && Number.isFinite(stop?.longitude) && Number.isFinite(stop.latitude)) {
           centerMap(stop.longitude, stop.latitude, 16);
@@ -397,7 +388,15 @@ async function start() {
       document.getElementById('panel-status').textContent = state.translate('panel.updated');
       const saved = readPreference(rememberKey) === 'yes' && getLastSelectedStop();
       const lastStop = saved && state.stops.find(stop => String(stop.id) === String(saved.id));
-      if (lastStop && state.activeTab === 'stops') selectStop(lastStop);
+      if (lastStop) {
+        if (state.activeTab === 'stops') selectStop(lastStop);
+        else {
+          state.selectedStop = lastStop;
+          document.getElementById('stop-placeholder').hidden = true;
+          document.getElementById('selected-stop').hidden = false;
+          renderSelectedStop(lastStop);
+        }
+      }
     } catch {
       state.stops = [];
       state.provider = null;
@@ -407,8 +406,7 @@ async function start() {
     }
   }
 
-  setActiveTab(state.activeTab);
-  if (state.activeTab === 'buses') initializeBeta();
+  trip.ready();
 }
 
 start();

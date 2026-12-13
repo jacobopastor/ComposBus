@@ -1,9 +1,7 @@
 export const state = {
-  activeTab: 'stops', stops: [], translate: key => key, localeLoader: null,
+  activeTab: 'trip', stops: [], translate: key => key, localeLoader: null,
   locale: 'es', provider: null, selectedStop: null,
-  arrivalController: null, arrivalTimer: null, arrivalRequest: 0, catalogueFailed: false,
-  betaInitialized: false, betaLines: [], betaDirections: [], betaController: null,
-  betaRequest: 0, betaTimer: null
+  arrivalController: null, arrivalTimer: null, arrivalRequest: 0, catalogueFailed: false
 };
 
 export function message(key, values = {}) {
