@@ -110,8 +110,9 @@
   "trip.nearHint": "Elige una parada de llegada en el mapa o en la lista. Distancias en línea recta.",
   "trip.selected": "Parada de llegada",
   "trip.point": "Punto del mapa",
-  "trip.external": "Buscar en el mapa con Photon ↗",
-  "trip.offline": "No se pudo buscar en Photon. Prueba otra dirección o toca el mapa.",
   "trip.change": "Cambiar parada de llegada",
-  "info.search": "Las calles y los portales de Santiago se buscan en este dispositivo con un índice adaptado de la Dirección General del Catastro. Las ubicaciones son orientativas. Solo al pulsar «Buscar en el mapa con Photon» se envía el texto de búsqueda a Photon (Komoot), que usa datos de OpenStreetMap. No se envía tu posición GPS a Photon."
+  "info.search": "Las calles, los portales, las paradas y los puntos de interés se buscan en este dispositivo. El índice de direcciones procede de la Dirección General del Catastro. Los lugares se sitúan de forma aproximada mediante direcciones o paradas cercanas.",
+  "trip.recommended": "Parada recomendada",
+  "trip.boarding": "Sube en",
+  "trip.comparing": "Comparando paradas y sentidos…"
 }

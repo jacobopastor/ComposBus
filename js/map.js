@@ -197,6 +197,8 @@ export function showJourney(origin, target, nearby, originLabel, targetLabel, ar
   mapInstance.stop();
   mapInstance.resize();
   const box = mapInstance.getContainer();
-  mapInstance.fitBounds(bounds,{padding:Math.min(68,Math.floor(box.clientHeight/3),Math.floor(box.clientWidth/4)),maxZoom:17,animate:false});
+  const inset = Math.min(68, Math.floor(box.clientHeight/3), Math.floor(box.clientWidth/4));
+  const padding = {top:inset, left:inset, right:inset, bottom:box.clientWidth < 350 ? 88 : inset};
+  mapInstance.fitBounds(bounds,{padding,maxZoom:17,animate:false});
   separateNumbers();
 }

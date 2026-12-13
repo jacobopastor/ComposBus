@@ -110,8 +110,9 @@
   "trip.nearHint": "Escolle unha parada de chegada no mapa ou na lista. Distancias en liña recta.",
   "trip.selected": "Parada de chegada",
   "trip.point": "Punto do mapa",
-  "trip.external": "Buscar no mapa con Photon ↗",
-  "trip.offline": "Non se puido buscar en Photon. Proba outro enderezo ou toca o mapa.",
   "trip.change": "Cambiar parada de chegada",
-  "info.search": "As rúas e os portais de Santiago búscanse neste dispositivo cun índice adaptado da Dirección Xeral do Catastro. As localizacións son orientativas. Só ao premer «Buscar no mapa con Photon» se envía o texto da busca a Photon (Komoot), que usa datos de OpenStreetMap. Non se envía a túa posición GPS a Photon."
+  "info.search": "As rúas, os portais, as paradas e os puntos de interese búscanse neste dispositivo. O índice de enderezos procede da Dirección Xeral do Catastro. Os lugares sitúanse de forma aproximada mediante enderezos ou paradas próximas.",
+  "trip.recommended": "Parada recomendada",
+  "trip.boarding": "Sobe en",
+  "trip.comparing": "Comparando paradas e sentidos…"
 }

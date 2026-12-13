@@ -137,6 +137,7 @@ a { color: var(--sage-dark); }
 .stop-line-chip[aria-expanded=true],#routes button[aria-expanded=true] { border-color:var(--sage-dark); background:var(--paper-deep); }
 .itinerary { padding:12px; font-size:13px; overflow-wrap:anywhere; }
 .itinerary ol { max-height:32dvh; overflow-y:auto; margin:6px 0 0; padding:0 0 0 28px; }
+.itinerary ol:focus-visible { outline:2px solid var(--sage-dark); outline-offset:2px; }
 .itinerary li { padding:6px 8px; border-left:2px solid var(--sage); }
 .itinerary li::marker { color:var(--sage-dark); }
 .journey-pin { z-index:5; pointer-events:none; width:19px; height:19px; border:3px solid white; border-radius:50%; background:#176afa; box-shadow:0 0 0 8px #176afa40,0 1px 5px #0007; }
@@ -188,7 +189,6 @@ body[data-tab="trip"] :is(.search-wrap,.search-feedback) {display:none}
 #map-hint { margin:0; color:var(--charcoal); font-size:14px; line-height:1.45; }
 #trip-panel .pick-list button { display:flex; gap:9px; align-items:center; margin:0; border:none; border-radius:0; border-bottom:1px solid var(--line); background:transparent; padding:10px 4px; }
 #trip-panel .pick-list button:hover {background:var(--paper-deep)}
-#trip-panel .pick-list .external-search { color:var(--sage-dark); text-decoration:underline; text-underline-offset:3px; }
 .pick-list b {display:grid; place-items:center; background:#275745; color:white; width:28px; height:28px; flex:none; border-radius:50%}
 .pick-list small { margin-left:auto; white-space:nowrap; }
 #trip-panel .gps-note {margin-top:auto; padding-top:8px}

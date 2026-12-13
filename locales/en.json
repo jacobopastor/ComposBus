@@ -110,8 +110,9 @@
   "trip.nearHint": "Choose an arrival stop on the map or in the list. Distances are straight-line estimates.",
   "trip.selected": "Arrival stop",
   "trip.point": "Map point",
-  "trip.external": "Search the map with Photon ↗",
-  "trip.offline": "Photon search failed. Try another address or tap the map.",
   "trip.change": "Change arrival stop",
-  "info.search": "Street and building numbers in Santiago are searched on this device using an index adapted from Spain’s Dirección General del Catastro. Locations are approximate. Only selecting “Search the map with Photon” sends the search text to Photon (Komoot), which uses OpenStreetMap data. Your GPS position is not sent to Photon."
+  "info.search": "Addresses, stops and landmarks are searched on this device. The address index is adapted from Spain’s Dirección General del Catastro. Landmark locations are approximate and based on nearby streets or stops.",
+  "trip.recommended": "Recommended arrival stop",
+  "trip.boarding": "Board at",
+  "trip.comparing": "Comparing stops and directions…"
 }

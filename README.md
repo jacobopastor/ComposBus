@@ -6,7 +6,7 @@ The app loads Santiago stop locations and arrival estimates from community-docum
 
 **Cómo llegar** starts with the origin. Use GPS, a map point, a stop or a street address. For the destination, select a stop directly or pick one of the five numbered stops closest to the chosen point. Estimates use straight-line distances and direct bus routes. **Info paradas** provides stop arrivals and favourites.
 
-Street searches use a local index adapted from the [Dirección General del Catastro INSPIRE AD dataset](https://www.catastro.hacienda.gob.es/webinspire/index.html) for Santiago de Compostela (15079). To rebuild, install pyproj and run `python scripts/build-addresses.py A.ES.SDGC.AD.15079.zip`. The app uses approximate locations for navigation. Only an explicit Photon search sends the entered place name to photon.komoot.io (OpenStreetMap data).
+Street searches use a local index adapted from the [Dirección General del Catastro INSPIRE AD dataset](https://www.catastro.hacienda.gob.es/webinspire/index.html) for Santiago de Compostela (15079). To rebuild, install pyproj and run `python scripts/build-addresses.py A.ES.SDGC.AD.15079.zip`. The app uses approximate locations for navigation. Street, stop and landmark queries run locally. Landmark positions use nearby addresses or stops. For a place or map point, the planner compares direct routes to nearby stops and favours the shortest walk to boarding. An explicitly selected stop always takes precedence.
 
 Production: https://jacobopastor.github.io/ComposBus/ (main).
 

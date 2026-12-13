@@ -1,3 +1,4 @@
+import {normalise} from './places.js';
 const FAVORITES_KEY = 'composbus:favourites';
 const LAST_STOP_KEY = 'composbus:last-stop';
 let cachedFavouriteIds = [];
@@ -6,13 +7,23 @@ let cachedLastStop = null;
 let useMemoryLastStop = false;
 
 export function findStops(stops, query) {
-  const normalise = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
-  const normalised = normalise(query).trim();
-  if (!normalised) return [];
-  return stops.filter(stop => {
-    const searchable = [stop.name, stop.id, stop.code, ...(stop.lines || []).flatMap(line => [line.id, line.name])];
-    return searchable.some(value => normalise(value).includes(normalised));
-  }).slice(0, 8);
+  const key = normalise(query);
+  if (!key) return [];
+  const words = key.split(' ').filter(token=>!['de','del','do','da','das','dos'].includes(token));
+  if (!words.length) return [];
+  const rows = [];
+  for (const stop of stops) {
+    const name = normalise(stop.name);
+    const code = String(stop.code || stop.id);
+    let rank;
+    if ([code,String(stop.id)].includes(key)) rank = 0;
+    else if (name === key) rank = 1;
+    else if (words.every(word=>name.includes(word))) rank = 2;
+    else if (code.includes(key) || stop.lines?.some(line=>[line.id,line.name].some(v=>normalise(String(v || '')).includes(key)))) rank = 3;
+    else continue;
+    rows.push({stop,rank});
+  }
+  return rows.sort((a,b)=>a.rank-b.rank).slice(0,8).map(row=>row.stop);
 }
 
 export function getFavouriteIds() {

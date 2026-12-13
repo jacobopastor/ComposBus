@@ -1,8 +1,11 @@
 import {distanceMeters} from './location.js';
 
-function normalise(value) {
+export function normalise(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
-    .replace(/[^\p{L}\d]+/gu,' ').trim();
+    .replace(/[^\p{L}\d]+/gu,' ').trim()
+    .replace(/\b(plaza|pza|plz)\b/g,'praza').replace(/\b(calle|rua)\b/g,'rua')
+    .replace(/\b(avda|av)\b/g,'avenida').replace(/\b(estacion|estacao)\b/g,'estacion')
+    .replace(/\b(aeropuerto|airport)\b/g,'aeroporto').replace(/\bsan cayetano\b/g,'san caetano');
 }
 
 function streetKey(value) {
@@ -14,13 +17,31 @@ export function streetIndex(data) {
   return Object.entries(data).map(([name,numbers]) => ({name,numbers,key:streetKey(name)}));
 }
 
+function oneEdit(a,b) {
+  if (Math.abs(a.length-b.length)>1) return false;
+  let i=0;
+  while (i<a.length && a[i]===b[i]) i++;
+  if (a.length>b.length) return a.slice(i+1)===b.slice(i);
+  if (a.length<b.length) return a.slice(i)===b.slice(i+1);
+  return a.slice(i+1)===b.slice(i+1) ||
+    (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+}
+
 export function addresses(index, query) {
-  const match = normalise(query).match(/^(.+?) (\d+[a-z]?)$/);
+  const match = normalise(query).replace(/(\p{L})(\d+)/gu,'$1 $2').match(/^(.+?) (\d+[a-z]?)$/);
   const key = streetKey(match ? match[1] : query);
   if (key.length < 2) return [];
   const number = match?.[2].toUpperCase();
-  const matches = index.filter(row => row.key.includes(key) && (!number || Object.hasOwn(row.numbers,number)))
-    .sort((a,b) => Number(b.key.startsWith(key))-Number(a.key.startsWith(key)) || a.key.length-b.key.length);
+  if (!match && /^\d+$/.test(key)) return [];
+  const words = key.split(' ');
+  const kind = normalise(query).split(' ')[0];
+  const score = row => (row.key === key ? 0 : row.key.startsWith(key) ? 2 : 4)
+    + Number(!normalise(row.name).startsWith(kind + ' '));
+  const eligible = index.filter(row=>!number || Object.hasOwn(row.numbers,number));
+  let matches = eligible.filter(row=>words.every(word=>row.key.includes(word)));
+  // Suggest a spelling correction only when there is no literal match.
+  if (!matches.length && key.length >= 5) matches = eligible.filter(row=>oneEdit(key,row.key));
+  matches.sort((a,b) => score(a)-score(b) || a.key.length-b.key.length);
   return matches.slice(0,4).map(({name,numbers}) => {
     const entries = Object.values(numbers);
     const [longitude,latitude] = number ? numbers[number] : entries[Math.floor(entries.length/2)];
@@ -33,15 +54,38 @@ export function closestStops(stops,point) {
     .filter(row=>Number.isFinite(row.meters)).sort((a,b)=>a.meters-b.meters).slice(0,5);
 }
 
-export async function searchMap(query,signal) {
-  const url = new URL('https://photon.komoot.io/api/');
-  url.search = new URLSearchParams({q:query,limit:5,bbox:'-8.75,42.71,-8.32,43.04',lat:42.8782,lon:-8.5449});
-  const response = await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
-  if (!response.ok) throw new Error('Map search unavailable');
-  const data = await response.json();
-  return data.features.map(({geometry,properties:p})=>{
-    const [longitude,latitude] = geometry.coordinates;
-    const name = [...new Set([p.name,[p.street,p.housenumber].filter(Boolean).join(' '),p.locality || p.city].filter(Boolean))].join(' · ');
-    return {name,longitude,latitude};
-  }).filter(p=>p.name && Number.isFinite(p.longitude) && Number.isFinite(p.latitude));
+// Approximate landmarks anchored to local streets or transport stops.
+const landmarks = [
+  ['Catedral de Santiago de Compostela','catedral cathedral santiago compostela obradoiro','Praza Obradoiro'],
+  ['Concello de Santiago · Pazo de Raxoi','ayuntamiento concello pazo raxoi','Praza Obradoiro'],
+  ['Universidade de Santiago · Reitoría','usc universidad universidade reitoria rectorado','Praza Universidade'],
+  ['Hospital Clínico Universitario','chus hospital clinico universitario santiago',278],
+  ['Hospital Provincial','hospital provincial conxo',280],
+  ['Hospital Gil Casares','hospital gil casares',681],
+  ['Estación Intermodal · Tren','estacion intermodal tren renfe ferrocarril railway train',691],
+  ['Estación Intermodal · Autobuses','estacion intermodal bus autobuses autocares',591],
+  ['Aeroporto Rosalía de Castro','aeroporto lavacolla rosalia castro scq santiago',321],
+  ['Cidade da Cultura','cidade ciudad cultura gaias biblioteca galicia',683],
+  ['Parque da Alameda','parque alameda',553],
+  ['Mercado de Abastos','praza mercado abastos',660],
+  ['Auditorio de Galicia','auditorio galicia burgo nacions',135],
+  ['Palacio de Congresos','palacio congresos san lazaro',560],
+  ['Multiusos Fontes do Sar','multiusos fontes sar obradoiro baloncesto',324],
+  ['Monte do Gozo','monte gozo',320],
+  ['Xunta de Galicia · San Caetano','xunta galicia san caetano',50]
+];
+
+export function localPlaces(index,stops,query) {
+  const key = normalise(query).split(' ').filter(token=>!['de','del','do','da','das','dos','la','el','a','o'].includes(token)).join(' ');
+  if (key.length < 3 || /\d/.test(key)) return [];
+  const results = [];
+  for (const [name,terms,anchor] of landmarks) {
+    if (!key.split(' ').every(word=>terms.split(' ').some(term=>term.startsWith(word)))) continue;
+    const point = typeof anchor === 'number' ? stops.find(stop=>String(stop.id)===String(anchor))
+      : addresses(index,anchor).find(place=>place.name===anchor);
+    if (Number.isFinite(point?.latitude) && Number.isFinite(point.longitude)) {
+      results.push({name,latitude:point.latitude,longitude:point.longitude});
+    }
+  }
+  return results.slice(0,3);
 }

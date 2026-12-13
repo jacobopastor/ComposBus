@@ -1,25 +1,28 @@
 import {showPosition, showJourney} from './map.js';
-import {streetIndex, addresses, closestStops, searchMap} from './places.js';
-import {paths, candidatesForLine, stopList} from './routes.js';
+import {streetIndex, addresses, closestStops, localPlaces} from './places.js';
+import {paths, candidatesForLine, recommendArrival, stopList} from './routes.js';
 
 export function planner(state, find, distance, pool) {
   const el = id => document.getElementById(id);
   const t = key => state.translate('trip.' + key);
   const from = el('origin'), to = el('destination');
   let goal, origin, target, revision = 0, timer, expanded, controller;
-  let streets = [], nearby = [], editing = from, lookup;
+  let streets = [], nearby = [], editing = from, recommendation, auto = false;
   const active = () => state.activeTab === 'trip';
   const label = stop => stop.name + ' · ' + stop.code;
   const listFor = field => el(field.id + '-list');
   const status = text => { el('notice').textContent = text; };
   const hint = () => {
+    if (recommendation && goal && origin && editing !== from) {
+      el('map-hint').textContent = t('recommended') + ' · ' + label(goal) + '. ' +
+        t('boarding') + ' ' + recommendation.boarding.name + ' · ' + Math.round(recommendation.meters) + ' m ' + t('walk') + '.';
+      return;
+    }
     el('map-hint').textContent = t(!origin || editing === from ? 'startHint' :
       !goal ? target ? 'nearHint' : 'endHint' : 'selected') + (goal ? ' · ' + label(goal) : '');
   };
 
   function dismiss() {
-    lookup?.abort();
-    lookup = null;
     listFor(from).replaceChildren();
     listFor(to).replaceChildren();
   }
@@ -79,17 +82,38 @@ export function planner(state, find, distance, pool) {
     if (target && !state.stops.length && !state.catalogueFailed) status(state.translate('search.pending'));
     if (state.catalogueFailed) status(state.translate('panel.catalogueUnavailable'));
     else if (origin && goal) calculate();
+    else if (origin && target && auto && nearby.length && state.provider) compare();
+  }
+  async function compare() {
+    controller?.abort();
+    const id = ++revision;
+    controller = new AbortController();
+    const {signal} = controller;
+    status(t('comparing'));
+    const best = await recommendArrival(nearby,origin,state.provider,distance,pool,signal);
+    if (id !== revision || signal.aborted || !active()) return;
+    status('');
+    if (!best || el('nearby').contains(document.activeElement)) return;
+    recommendation = best;
+    goal = best.stop;
+    update();
   }
   function start(point) {
     reset();
+    if (target && recommendation) {
+      goal = recommendation = null;
+      auto = true;
+    }
     origin = point;
     from.value = point.name;
     editing = to;
     update();
     revealMap();
   }
-  function destination(point) {
+  function destination(point, recommend = true) {
     reset();
+    auto = recommend;
+    recommendation = null;
     target = point;
     goal = null;
     editing = to;
@@ -99,13 +123,15 @@ export function planner(state, find, distance, pool) {
   }
   function finish(stop) {
     reset();
+    auto = false;
+    recommendation = null;
     goal = stop;
     editing = to;
     to.value = target?.name || label(stop);
     update();
     revealMap();
   }
-  el('change-stop').onclick = () => destination(target);
+  el('change-stop').onclick = () => destination(target,false);
   function choose(stop) {
     if (editing === from || !origin) start({...stop,name:label(stop)});
     else {
@@ -133,36 +159,20 @@ export function planner(state, find, distance, pool) {
   function placeButton(field,point) {
     return button(listFor(field),point.name,()=>field === from ? start(point) : destination(point));
   }
-  async function external(field) {
-    const q = field.value.trim();
-    if (q.length < 2) return;
-    dismiss();
-    const task = lookup = new AbortController();
-    const timeout = setTimeout(()=>task.abort(),9000);
-    status(t('loading'));
-    try {
-      const results = await searchMap(q,task.signal);
-      if (lookup !== task) return;
-      status(results.length ? '© OpenStreetMap · Photon' : state.translate('search.noMatches'));
-      for (const point of results) placeButton(field,point).className = 'external-result';
-      listFor(field).firstChild?.focus();
-    } catch {
-      if (lookup === task) status(t('offline'));
-    } finally { clearTimeout(timeout); }
-  }
   function suggest(field) {
     dismiss();
     const q = field.value.trim();
     const list = listFor(field);
     if (!q) return;
-    for (const point of addresses(streets,q)) placeButton(field,point);
+    const places = localPlaces(streets,state.stops,q);
+    const matches = addresses(streets,q);
+    const suggestions = places.length && !matches.some(point=>point.name.toLowerCase().includes(q.toLowerCase()))
+      ? [...places,...matches] : [...matches,...places];
+    for (const point of suggestions) placeButton(field,point);
     for (const stop of find(state.stops,q).filter(s=>Number.isFinite(s.latitude) && Number.isFinite(s.longitude)).slice(0,5)) {
       button(list,t('stop')+' · '+label(stop),()=>choose(stop));
     }
-    if (q.length >= 2) {
-      const remote = button(list,t('external'),()=>external(field));
-      remote.className = 'external-search';
-    }
+    status(list.childElementCount ? '' : state.translate('search.noMatches'));
   }
   for (const field of [from,to]) {
     const list = listFor(field);
@@ -179,7 +189,8 @@ export function planner(state, find, distance, pool) {
         origin = null;
         to.disabled = true;
       } else {
-        goal = target = null;
+        goal = target = recommendation = null;
+        auto = false;
       }
       showNearby();
       redraw();
@@ -193,7 +204,7 @@ export function planner(state, find, distance, pool) {
       }
       if (event.key === 'ArrowDown' || event.key === 'Enter') {
         event.preventDefault();
-        if (event.key === 'Enter' && !list.firstChild?.classList.contains('external-search')) list.firstChild?.click();
+        if (event.key === 'Enter') list.firstChild?.click();
         else list.firstChild?.focus();
       }
     };
@@ -207,7 +218,7 @@ export function planner(state, find, distance, pool) {
   }
   fetch(new URL('../assets/santiago.json',import.meta.url)).then(r=>r.json()).then(data=>{
     streets = streetIndex(data);
-    if (active() && document.activeElement === editing && !lookup && editing.value && !listFor(editing).querySelector('.external-result')) suggest(editing);
+    if (active() && document.activeElement === editing && editing.value && !goal && !target) suggest(editing);
   }).catch(()=>{ streets = []; });
 
   async function calculate() {
@@ -232,7 +243,7 @@ export function planner(state, find, distance, pool) {
     // Check the closest stop on each line before additional stops on the same line.
     const nearest = new Map();
     for (const row of rows) if (!nearest.has(row.line)) nearest.set(row.line, row.stop.id);
-    const stops = [...new Set([...nearest.values(), ...rows.map(row => row.stop.id)])].slice(0, 8);
+    const stops = [...new Set([recommendation?.boarding.id, ...nearest.values(), ...rows.map(row => row.stop.id)].filter(Boolean))].slice(0, 8);
     await pool(stops, 3, async stopId => {
       if (revision !== id) return;
       try {
@@ -247,8 +258,9 @@ export function planner(state, find, distance, pool) {
     // Rank by expected boarding plus a rough two minutes per remaining stop.
     el('routes').replaceChildren();
     const score = row => row.time ? row.time / 60000 + row.hops * 2 : 1e12 + row.meters;
+    const preferred = row => recommendation && row.valid && row.stop.id === recommendation.boarding.id ? 0 : 1;
     status.textContent = (rows.length ? t('hint') : t('empty')) + (failed ? ' ' + t('partial') : '');
-    for (const row of rows.filter(r => stops.includes(r.stop.id)).sort((a,b) => score(a)-score(b))) {
+    for (const row of rows.filter(r => stops.includes(r.stop.id)).sort((a,b) => Number(!!b.time)-Number(!!a.time) || preferred(a)-preferred(b) || score(a)-score(b))) {
       const key = row.key;
       const list = stopList(row.middle, state.translate('route.middle'));
       const destination = document.createElement('strong');
@@ -285,12 +297,13 @@ export function planner(state, find, distance, pool) {
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { clearTimeout(timer); controller?.abort(); return; }
-    if (state.activeTab === 'trip' && goal && origin) calculate();
+    if (active() && origin && goal) calculate();
+    else if (active() && origin && target && auto) update();
   });
   return { choose, mapPoint, locate, redraw, ready() {
     if (!active()) return;
     update();
-    if (document.activeElement === editing && !lookup && !goal && !target) suggest(editing);
+    if (document.activeElement === editing && !goal && !target) suggest(editing);
   }, view(tab) {
     reset();
     const search = el('stop-search');

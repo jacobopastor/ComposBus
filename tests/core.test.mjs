@@ -1,4 +1,4 @@
-import {addresses, streetIndex, closestStops, searchMap} from '../js/places.js';
+import {addresses, streetIndex, closestStops, localPlaces} from '../js/places.js';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,7 +6,8 @@ import {estimatePositions} from '../js/buses.js';
 import {distanceMeters} from '../js/location.js';
 import {RequestCache} from '../js/api/cache.js';
 import {SantiagoProvider, toArrivalTime} from '../js/api/santiago.js';
-import {candidatesForLine} from '../js/routes.js';
+import {recommendArrival, candidatesForLine} from '../js/routes.js';
+import {mapWithLimit} from '../js/pool.js';
 import {findStops} from '../js/stops.js';
 
 const line = {id:'L5'};
@@ -84,15 +85,28 @@ test('Nearby choices skip missing coordinates, sort by distance and cap at five'
   assert.ok(near[0].meters>75 && near[0].meters<90);
 });
 
-test('Photon receives the query and a fixed regional bias with no credentials',async t=>{
-  t.mock.method(globalThis,'fetch',async(url,options)=>{
-    assert.equal(url.host,'photon.komoot.io');
-    assert.equal(url.searchParams.get('q'),'Catedral Santiago');
-    assert.equal(url.searchParams.get('lat'),'42.8782');
-    assert.equal(options.credentials,'omit');
-    return Response.json({features:[{properties:{name:'Catedral'},geometry:{coordinates:[-8.54,42.88]}}]});
-  });
-  assert.deepEqual(await searchMap('Catedral Santiago'),[{name:'Catedral',longitude:-8.54,latitude:42.88}]);
+test('Local landmarks, reordered streets, abbreviations and stop codes',()=>{
+  assert.equal(localPlaces(streets,[],'catedral santiago')[0].name,'Catedral de Santiago de Compostela');
+  assert.equal(addresses(streets,'Caetano San')[0].name,'Rúa San Caetano');
+  assert.equal(addresses(streets,'Praza de Galica')[0].name,'Praza Galicia');
+  assert.equal(addresses(streets,'Rúa de San Caetno')[0].name,'Rúa San Caetano');
+  assert.deepEqual(localPlaces(streets,[{...a,id:'135'}],'Praza de Galicia'),[]);
+  assert.equal(addresses(streets,'Plaza de Galicia')[0].name,'Praza Galicia');
+  assert.equal(addresses(streets,'Franco12')[0].name,'Rúa Franco, 12');
+  assert.equal(findStops([{name:'Praza de Galicia',id:'409'}],'plaza galicia')[0].id,'409');
+});
+
+test('Compare boarding walks in the correct direction even if the other stop is closer to the destination',async()=>{
+  const options = [c,d].map((point,i)=>({meters:10+i*20,stop:{...point,lines:[line]}}));
+  const provider={getPaths:async()=>[{name:'out',stops:[a,d]},{name:'back',stops:[b,c]}]};
+  const pick = (origin,nearby=options)=>recommendArrival(nearby,origin,provider,distanceMeters,mapWithLimit,new AbortController().signal);
+  assert.equal((await pick(a)).stop.id,d.id);
+  assert.equal((await pick(b)).stop.id,c.id);
+  assert.equal(await pick(a,[options[0],{...options[1],meters:150}]),null);
+  provider.getPaths=async()=>[{name:'wrong way',stops:[d,c,a]}];
+  assert.equal(await pick(a),null);
+  provider.getPaths=async()=>{throw Error('offline')};
+  assert.equal(await pick(a),null);
 });
 
 test('Both tabs and the trip planner have translations in all supported languages',()=>{
