@@ -1,3 +1,4 @@
+import {networkData} from './network.js';
 import {RequestCache} from './cache.js';
 import { TransportProvider } from './provider.js';
 
@@ -135,13 +136,17 @@ export class SantiagoProvider extends TransportProvider {
 
   async getStops({ signal } = {}) {
     if (this._stops) return this._stops;
+    this._stops = await networkData('stops',()=>this.fetchStops(signal),signal);
+    return this._stops;
+  }
+
+  async fetchStops(signal) {
     const payload = await requestJson('stops', [
       { url: `${LEGACY}/paradas`, method: 'POST', body: JSON.stringify({ nombre: '' }) },
       { url: LIVE_STOPS, method: 'POST', body: JSON.stringify({ nombre: '' }) }
     ], { signal });
     const stops = rowsFrom(payload, 'paradas', 'stops').map(normaliseStop).filter(Boolean);
     if (!stops.length) throw new Error('The stop source returned no usable stops.');
-    this._stops = stops;
     return stops;
   }
 
@@ -161,7 +166,7 @@ export class SantiagoProvider extends TransportProvider {
   }
 
   async getLines({ signal } = {}) {
-    return this.cache.read('lines', 900000, request => this.fetchLines(request), signal);
+    return this.cache.read('lines', 900000, request => networkData('lines',()=>this.fetchLines(request),request), signal);
   }
 
   async fetchLines(signal) {
@@ -178,7 +183,7 @@ export class SantiagoProvider extends TransportProvider {
     }
     const known = new Map();
     for (const stop of this._stops || []) {
-      for (const line of stop.lines) known.set(line.id, line);
+      for (const line of stop.lines) if (line.providerId) known.set(line.id, line);
     }
     if (!known.size) throw Error('Missing lines');
     return [...known.values()];
@@ -186,7 +191,7 @@ export class SantiagoProvider extends TransportProvider {
 
   // /trayectos/{id}/paradas is a directory, not the travel sequence.
   async getPaths(line, {signal} = {}) {
-    return this.cache.read('route:' + line, 900000, request => this.fetchPaths(line, request), signal);
+    return this.cache.read('route:' + line, 900000, request => networkData('route-'+line,()=>this.fetchPaths(line,request),request), signal);
   }
 
   async fetchPaths(line, signal) {

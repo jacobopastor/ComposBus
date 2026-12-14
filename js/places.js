@@ -89,3 +89,36 @@ export function localPlaces(index,stops,query) {
   }
   return results.slice(0,3);
 }
+
+// Group platforms by geographic name. A suggestion carries no stop ID or direction.
+export function locations(index,stops,query) {
+  const q = normalise(query);
+  if (!q || /^\d+$/.test(q)) return [];
+  const streets = addresses(index,query);
+  const places = localPlaces(index,stops,query);
+  if (q==='aeroporto' && places.length) return [...places,...streets];
+  const key = streetKey(q);
+  const groups = new Map();
+  if (key.length>=3 && !/\d/.test(q)) {
+    for (const stop of stops) {
+      if (![stop.latitude,stop.longitude].every(Number.isFinite)) continue;
+      const name = stop.name.replace(/\s*\(.*?\)/g,'').replace(/\s+(?:n[º°.]?\s*)?\d+[ab]?$/i,'').trim();
+      const id = streetKey(name);
+      if (!id.includes(key)) continue;
+      if (!groups.has(id)) groups.set(id,{name,longitude:0,latitude:0,count:0});
+      const group = groups.get(id);
+      group.longitude += stop.longitude;
+      group.latitude += stop.latitude;
+      group.count++;
+    }
+  }
+  const references = [...groups.values()].map(({name,latitude,longitude,count})=>({
+    name,latitude:latitude/count,longitude:longitude/count
+  }));
+  const unique = new Map();
+  for (const point of [...streets,...places,...references]) {
+    const id = streetKey(point.name);
+    if (!unique.has(id)) unique.set(id,point);
+  }
+  return [...unique.values()].sort((a,b)=>Number(streetKey(b.name)===key)-Number(streetKey(a.name)===key)).slice(0,6);
+}

@@ -1,3 +1,6 @@
+import {locations} from '../js/places.js';
+import {directLines,connections,transfers,rank,duration,applyTimes} from '../js/planning.js';
+import {networkData} from '../js/api/network.js';
 import {addresses, streetIndex, closestStops, localPlaces} from '../js/places.js';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
@@ -117,4 +120,45 @@ test('Both tabs and the trip planner have translations in all supported language
     const data = JSON.parse(readFileSync(new URL('../locales/'+locale+'.json',import.meta.url)));
     for (const key of keys) assert.ok(data[key],locale+': '+key);
   }
+});
+
+test('Planner collapses platforms and strips stop identifiers',()=>{
+  const results=locations(streets,[{...a,name:'Praza de Galicia'},{...b,name:'Praza de Galicia nº 3'}],'Praza de Galicia');
+  assert.equal(results.length,1);
+  assert.equal(results[0].id,undefined);
+  assert.deepEqual(locations(streets,stops,'048'),[]);
+  assert.equal(locations(streets,[{...a,id:'321'}],'Aeropuerto')[0].name,'Aeroporto Rosalía de Castro');
+});
+
+test('Direct planning considers both walks, filters direction and ignores missed arrivals',()=>{
+  const network=stops.map(s=>({...s,lines:[line]}));
+  const [group]=directLines(network,a,d);
+  const rows=connections([{stops,name:'Outbound'}],group,a);
+  assert.ok(rows.every(r=>r.last<=500 && r.meters<=1000 && r.goal.id>r.stop.id));
+  const now=Date.now();
+  applyTimes(rows,'A',[{arrivalAt:now-60000,lineId:'L5'},{arrivalAt:now+600000,lineId:'L5'}],now);
+  const [best]=rank(rows,now);
+  assert.equal(best.stop.id,'A');
+  assert.equal(best.time,now+600000);
+  assert.equal(duration(best,now),10+best.hops*2+best.lastWalk);
+  applyTimes(rows,'A',null,now);
+  assert.ok(best.error && !best.time);
+});
+
+test('One transfer requires a shared platform in the right direction',async()=>{
+  const x={...a,lines:[{id:'one'}]},y={...d,latitude:42.92,lines:[{id:'two'}]};
+  const middle={...b,latitude:42.9};
+  const link=second=>transfers([x,y],x,y,async id=>[{name:id,stops:id==='one'?[x,middle]:second}],mapWithLimit,new AbortController().signal);
+  const routes=await link([{...middle},y]);
+  assert.equal(routes.rows[0].transfer.stop.id,middle.id);
+  assert.equal(routes.rows[0].hops,2);
+  assert.equal((await link([y,middle])).rows.length,0);
+  assert.equal((await link([{...middle,id:'opposite'},y])).rows.length,0);
+});
+
+test('Network cache works with restricted storage and respects cancellation',async()=>{
+  const ctrl=new AbortController();
+  assert.deepEqual(await networkData('test',async()=>[1],ctrl.signal),[1]);
+  ctrl.abort();
+  await assert.rejects(networkData('test',async()=>[2],ctrl.signal),{name:'AbortError'});
 });

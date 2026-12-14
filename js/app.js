@@ -87,6 +87,7 @@ function setActiveTab(tab) {
   document.getElementById('trip-panel').hidden = tab !== 'trip';
   document.body.dataset.tab = tab;
   document.getElementById('app-view').setAttribute('aria-labelledby', 'tab-' + tab);
+  if (stops) renderStopMarkers(state.stops, selectStop);
   trip.view(tab);
   document.querySelectorAll('.tab-button').forEach(button => {
     const active = button.dataset.tab === tab;
@@ -223,7 +224,7 @@ function showSearchResults(query) {
 }
 
 function selectStop(stop) {
-  if (state.activeTab === 'trip') return trip.choose(stop);
+  if (state.activeTab === 'trip') return;
   state.selectedStop = stop;
   document.getElementById('stop-placeholder').hidden = true;
   document.getElementById('selected-stop').hidden = false;
@@ -355,7 +356,7 @@ async function registerServiceWorker() {
   } catch { /* Offline installation is optional. */ }
 }
 
-const trip = planner(state, findStops, distanceMeters, mapWithLimit);
+const trip = planner(state, distanceMeters, mapWithLimit);
 
 async function start() {
   const locale = await loadLocale(readPreference(languageKey) || navigator.language);
@@ -371,18 +372,38 @@ async function start() {
   const mapReady = createMap(trip.mapPoint);
   mapReady.then(trip.redraw);
 
+  window.addEventListener('composbus:retry-network',()=>loadNetwork(mapReady));
+  await loadNetwork(mapReady);
+}
+
+async function loadNetwork(mapReady) {
+  state.catalogueFailed = false;
   state.provider = getActiveProvider();
   if (state.provider) {
     try {
+      // The stop catalogue and line identifier directory are independent.
+      if (navigator.onLine && !navigator.connection?.saveData) state.provider.getLines().catch(()=>{});
       state.stops = await state.provider.getStops();
       mapReady.then(() => {
-        renderStopMarkers(state.stops, selectStop);
+        if (state.activeTab === 'stops') renderStopMarkers(state.stops, selectStop);
         trip.redraw();
         const stop = state.selectedStop;
         if (state.activeTab === 'stops' && Number.isFinite(stop?.longitude) && Number.isFinite(stop.latitude)) {
           centerMap(stop.longitude, stop.latitude, 16);
         }
       });
+      // Fill the public network cache gradually without competing with initial rendering.
+      if (!navigator.connection?.saveData && 'caches' in window) {
+        const ids = new Set(state.stops.flatMap(stop=>stop.lines.map(line=>line.id)));
+        async function warm() {
+          for (const id of ids) {
+            if (document.hidden || !navigator.onLine) break;
+            try { await state.provider.getPaths(id); } catch { break; }
+            await new Promise(resolve=>setTimeout(resolve,1500));
+          }
+        }
+        setTimeout(warm,4000);
+      }
       renderFavouriteStops();
       setEmptyPanelMode('ready');
       document.getElementById('panel-status').textContent = state.translate('panel.updated');

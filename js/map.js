@@ -21,14 +21,13 @@ export async function createMap(onPoint) {
     });
     mapInstance.addControl(new maplibreModule.NavigationControl({ showCompass: false }), 'bottom-right');
     markerLayer = new Map();
-    mapInstance.on('moveend', separateNumbers);
-    mapInstance.on('resize', separateNumbers);
     mapInstance.on('click', event => {
       if (!event.originalEvent.target.closest('button,a,.maplibregl-ctrl')) {
         onPoint({longitude:event.lngLat.lng, latitude:event.lngLat.lat});
       }
     });
     mapInstance.once('load', () => {
+      paint();
       document.querySelector('.map-status').dataset.state = 'ready';
       window.dispatchEvent(new CustomEvent('composbus:map-ready'));
     });
@@ -74,131 +73,67 @@ export function renderStopMarkers(stops, onSelect) {
   });
 }
 
-let positionPin, boardingPin;
-export function clearBoarding() {
-  boardingPin?.remove();
-  boardingPin = null;
+let pins = [], geometry = null;
+const xy = point=>[point.longitude,point.latitude];
 
-}
-
-export function showPosition(point, label, boarding = null) {
-  if (!mapInstance) return;
-  positionPin?.remove();
-  clearBoarding();
-  const here = [point.longitude, point.latitude];
-  function pin(coords, style, text) {
-    const element = document.createElement('span');
-    element.className = 'journey-pin ' + style;
-    element.title = text;
-    element.setAttribute('role', 'img');
-    element.setAttribute('aria-label', text);
-    return new maplibreModule.Marker({element}).setLngLat(coords).addTo(mapInstance);
+function paint() {
+  if (!mapInstance?.getStyle()?.layers?.length) return;
+  const source = mapInstance.getSource('journey');
+  const data = {type:'FeatureCollection',features:geometry || []};
+  if (source) return source.setData(data);
+  if (!mapInstance.isStyleLoaded()) return;
+  mapInstance.addSource('journey',{type:'geojson',data});
+  for (const kind of ['foot','bus']) {
+    mapInstance.addLayer({id:'journey-'+kind,type:'line',source:'journey',
+      filter:['==','kind',kind],layout:{'line-join':'round','line-cap':'round'},
+      paint:kind==='foot' ? {'line-color':'#2364bc','line-width':3,'line-dasharray':[1,2]}
+        : {'line-color':'#14755a','line-width':5}});
   }
-  positionPin = pin(here, 'gps-origin', label);
-  if (!boarding) return centerMap(...here, 16);
-  const there = [boarding.longitude, boarding.latitude];
-  boardingPin = pin(there, 'boarding-pin', boarding.name);
-  mapInstance.stop();
-  if (here.every((v,i) => v === there[i])) return centerMap(...here, 17);
-  // Normalize both axes regardless of which side of the stop the user is on.
-  const bounds = new maplibreModule.LngLatBounds().extend(here).extend(there);
-  mapInstance.resize();
-  const canvas = mapInstance.getContainer();
-  const padding = Math.min(60, Math.floor(Math.min(canvas.clientWidth, canvas.clientHeight) / 4));
-  mapInstance.fitBounds(bounds, {padding, maxZoom: 17, bearing: 0, pitch: 0, animate: false});
-  mapInstance.triggerRepaint();
+  mapInstance.addLayer({id:'journey-stops',type:'circle',source:'journey',
+    filter:['==','kind','stop'],paint:{'circle-radius':4,'circle-color':'#fff',
+      'circle-stroke-width':2,'circle-stroke-color':'#14755a'}});
 }
 
-let targetPin, arrivalPin;
-let numbered = [];
-
-// Displace overlapping labels in screen pixels, leaving the anchor at the actual stop.
-function separateNumbers() {
-  if (!numbered.length) return;
-  const canvas = mapInstance.getContainer();
-  const taken = [targetPin,positionPin].filter(Boolean).map(pin=>mapInstance.project(pin.getLngLat()));
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  const frame = canvas.getBoundingClientRect();
-  const controls = [...canvas.parentElement.querySelectorAll('.maplibregl-ctrl, .locate-button, .map-status')]
-    .map(node => node.getBoundingClientRect()).filter(box => box.width && box.height);
-  for (const marker of numbered) {
-    const p = mapInstance.project(marker.getLngLat());
-    let dx = 0, dy = 0;
-    if (p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) {
-      for (let i=0; i<=140; i++) {
-        const angle = i * 2.4;
-        const radius = i ? 30 + Math.floor(i/10)*14 : 0;
-        const x = p.x + Math.round(radius*Math.cos(angle));
-        const y = p.y + Math.round(radius*Math.sin(angle));
-        if (x<18 || y<18 || x>w-18 || y>h-24) continue;
-        if (x>w-82 || y>h-80) continue;
-        if (controls.some(box => x+frame.left>box.left-19 && x+frame.left<box.right+19 &&
-          y+frame.top>box.top-19 && y+frame.top<box.bottom+19)) continue;
-        if (taken.some(other=>Math.hypot(x-other.x,y-other.y)<36)) continue;
-        dx = x-p.x;
-        dy = y-p.y;
-        taken.push({x,y});
-        break;
-      }
-    }
-    marker.setOffset([dx,dy]);
-    const style = marker.getElement().style;
-    style.setProperty('--dx', -dx+'px');
-    style.setProperty('--dy', -dy+'px');
-    style.setProperty('--reach', Math.hypot(dx,dy)+'px');
-    style.setProperty('--angle', Math.atan2(-dy,-dx)+'rad');
-    style.setProperty('--dot', dx || dy ? 'block' : 'none');
-  }
-}
-
-export function showJourney(origin, target, nearby, originLabel, targetLabel, arrival = null) {
-  positionPin?.remove();
-  positionPin = null;
-  targetPin?.remove();
-  targetPin = null;
-  arrivalPin?.remove();
-  arrivalPin = null;
-  clearBoarding();
-  if (!mapInstance) return;
-  mapInstance.stop();
-  const wasFiltered = numbered.length > 0;
-  for (const marker of numbered) marker.setOffset([0,0]);
-  numbered = nearby.map(({stop})=>markerLayer.get(String(stop.id))).filter(Boolean);
-  const ranks = new Map(nearby.map(({stop},i) => [String(stop.id), i+1]));
-  if (wasFiltered || numbered.length) markerLayer.forEach((marker,id) => {
-    const node = marker.getElement();
-    const rank = ranks.get(id);
-    node.hidden = ranks.size > 0 && !rank;
-    node.classList.toggle('near-stop', !!rank);
-    node.textContent = rank || '';
-    node.tabIndex = rank ? 0 : -1;
-    node.setAttribute('aria-label', (rank ? rank + ' · ' : '') + node.title);
-  });
-  if (origin) showPosition(origin, originLabel);
-  if (!target) return;
+function addPin(point, style, text) {
   const element = document.createElement('span');
-  element.className = 'journey-pin target-pin';
-  element.title = targetLabel;
+  element.className = 'journey-pin '+style;
+  element.title = text;
   element.setAttribute('role','img');
-  element.setAttribute('aria-label',targetLabel);
-  targetPin = new maplibreModule.Marker({element}).setLngLat([target.longitude,target.latitude]).addTo(mapInstance);
-  const bounds = new maplibreModule.LngLatBounds().extend([target.longitude,target.latitude]);
-  const points = nearby.length ? nearby.map(row => row.stop) : [origin].filter(Boolean);
-  if (arrival) {
-    const stop = document.createElement('span');
-    stop.className = 'journey-pin arrival-pin';
-    stop.setAttribute('role','img');
-    stop.title = arrival.name;
-    stop.setAttribute('aria-label', arrival.name);
-    arrivalPin = new maplibreModule.Marker({element:stop}).setLngLat([arrival.longitude,arrival.latitude]).addTo(mapInstance);
-    points.push(arrival);
-  }
-  for (const point of points) bounds.extend([point.longitude,point.latitude]);
+  element.setAttribute('aria-label',text);
+  pins.push(new maplibreModule.Marker({element}).setLngLat(xy(point)).addTo(mapInstance));
+}
+
+export function showJourney(origin, destination, row = null) {
+  pins.forEach(pin=>pin.remove());
+  pins = [];
+  if (!mapInstance) return;
   mapInstance.stop();
+  geometry = [];
+  if (origin) addPin(origin,'gps-origin',origin.name);
+  if (destination) addPin(destination,'target-pin',destination.name);
+  const points = [origin,destination].filter(Boolean);
+  if (row && origin && destination) {
+    const bus = [row.stop,...row.middle,row.goal];
+    const line = (kind,items)=>({type:'Feature',properties:{kind},geometry:{type:'LineString',coordinates:items.map(xy)}});
+    geometry.push(line('foot',[origin,row.stop]),line('bus',bus),line('foot',[row.goal,destination]));
+    for (const stop of row.middle) geometry.push({type:'Feature',properties:{kind:'stop'},geometry:{type:'Point',coordinates:xy(stop)}});
+    if (row.transfer) addPin(row.transfer.stop,'transfer-pin',row.transfer.stop.name);
+    addPin(row.stop,'boarding-pin',row.stop.name);
+    addPin(row.goal,'arrival-pin',row.goal.name);
+    points.push(...bus);
+  }
+  paint();
+  if (!points.length) return;
+  if (points.length===1) return centerMap(...xy(origin),16);
+  const bounds = new maplibreModule.LngLatBounds();
+  points.forEach(point=>bounds.extend(xy(point)));
   mapInstance.resize();
   const box = mapInstance.getContainer();
-  const inset = Math.min(68, Math.floor(box.clientHeight/3), Math.floor(box.clientWidth/4));
-  const padding = {top:inset, left:inset, right:inset, bottom:box.clientWidth < 350 ? 88 : inset};
+  const inset = Math.min(64,Math.floor(box.clientHeight/3),Math.floor(box.clientWidth/4));
+  const padding = {top:inset,left:Math.min(84,box.clientWidth*0.28),right:Math.min(88,box.clientWidth*0.29),bottom:box.clientWidth<350 ? 88 : inset};
   mapInstance.fitBounds(bounds,{padding,maxZoom:17,animate:false});
-  separateNumbers();
+}
+
+export function showPosition(point,label) {
+  showJourney({latitude:point.latitude,longitude:point.longitude,name:label},null);
 }

@@ -132,15 +132,17 @@
             </div>
             <div id="origin-list" class="pick-list"></div>
             <div class="journey-field">
+              <button type="button" id="swap" disabled><span aria-hidden="true">⇅</span><span class="sr-only" data-i18n="trip.swap"></span></button>
               <label for="destination" data-i18n="trip.to"></label>
               <input id="destination" type="search" disabled autocomplete="off" enterkeyhint="search" data-i18n-placeholder="trip.destination" aria-describedby="map-hint">
             </div>
             <div id="destination-list" class="pick-list"></div>
             <p id="map-hint" tabindex="-1" aria-live="polite"></p>
-            <button type="button" id="change-stop" hidden data-i18n="trip.change"></button>
-            <div id="nearby" class="pick-list"></div>
+            <p id="walk-tip" hidden></p>
             <p id="notice" role="status"></p>
             <div id="routes"></div>
+            <button id="more" type="button" aria-expanded="false" aria-controls="routes" hidden data-i18n="trip.more"></button>
+            <button id="retry" type="button" hidden data-i18n="trip.retry"></button>
             <small class="gps-note" id="gps-note" data-i18n="info.gps"></small>
           </section>
         </aside>

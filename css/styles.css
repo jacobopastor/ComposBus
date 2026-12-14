@@ -201,9 +201,19 @@ html {scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom))}
   body[data-tab="trip"] .map-frame {height:clamp(210px,36dvh,370px)}
 }
 
-.stop-marker.near-stop::before { content:''; position:absolute; pointer-events:none; width:var(--reach,0px); height:2px; left:50%; top:50%; transform-origin:left; transform:rotate(var(--angle,0rad)); background:#275745; z-index:-1; }
-.stop-marker.near-stop::after { content:''; position:absolute; pointer-events:none; width:6px; height:6px; border:1px solid white; border-radius:50%; background:#275745; top:calc(50% - 4px + var(--dy,0px)); left:calc(50% - 4px + var(--dx,0px)); display:var(--dot,none); }
+
+
 #trip-panel .pick-list, #trip-panel input, #gps {scroll-margin-block:14px}
 #trip-panel #routes button {position:relative;padding-right:28px}
 #trip-panel #routes button::after {position:absolute;right:12px;top:12px}
 #trip-panel .pick-list button:focus-visible {outline:2px solid var(--sage-dark)}
+
+#trip-panel .journey-field:has(#swap) {padding-right:60px}
+#trip-panel #swap {position:absolute; right:8px; top:50%; transform:translateY(-50%); width:44px; height:44px; min-height:44px; padding:0; margin:0; text-align:center; font-size:24px; color:var(--sage-dark); background:var(--paper-light)}
+#trip-panel #more, #trip-panel #retry {text-align:center; color:var(--sage-dark); margin:0}
+#walk-tip {margin:0; padding:10px 12px; border-radius:12px; background:var(--paper-deep); font-size:14px}
+#routes .trip-option:first-child button {border-left:4px solid var(--sage-dark)}
+#routes .journey-time {font-variant-numeric:tabular-nums}
+#routes .journey-label {font-size:12px; font-weight:700; color:var(--sage-dark)}
+#routes .itinerary ol {scroll-margin-block:24px}
+#routes button[aria-expanded=true] {outline:1px solid var(--sage-dark)}

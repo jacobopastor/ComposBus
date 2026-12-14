@@ -4,9 +4,13 @@ ComposBus is an independent, unofficial web application for Santiago de Composte
 
 The app loads Santiago stop locations and arrival estimates from community-documented transport endpoints. Search by stop, code or line, select a stop on the map, save favourites, and refresh arrivals.
 
-**Cómo llegar** starts with the origin. Use GPS, a map point, a stop or a street address. For the destination, select a stop directly or pick one of the five numbered stops closest to the chosen point. Estimates use straight-line distances and direct bus routes. **Info paradas** provides stop arrivals and favourites.
+**Cómo llegar** accepts GPS, addresses, local landmarks or map points. Platform names are grouped into geographic suggestions. The planner selects boarding and arrival stops automatically, showing up to three options first. **Info paradas** retains stop codes, map markers, favourites and arrivals.
 
-Street searches use a local index adapted from the [Dirección General del Catastro INSPIRE AD dataset](https://www.catastro.hacienda.gob.es/webinspire/index.html) for Santiago de Compostela (15079). To rebuild, install pyproj and run `python scripts/build-addresses.py A.ES.SDGC.AD.15079.zip`. The app uses approximate locations for navigation. Street, stop and landmark queries run locally. Landmark positions use nearby addresses or stops. For a place or map point, the planner compares direct routes to nearby stops and favours the shortest walk to boarding. An explicitly selected stop always takes precedence.
+Walking distances are straight-line estimates at 75 m/min. The bus estimate uses two minutes per stop. The map draws a schematic line through the stops. The search covers 1 km around the start and 500 m around the destination. For trips over 1 km without a direct option, the planner looks for one change at the same stop ID. The second bus wait is unknown. All options depend on service availability.
+
+The first visit requires a network connection. The browser caches the stop and line catalogues and ordered routes, refreshing entries on access after 24 hours and discarding entries older than seven days on access. Background loading pauses when the page is hidden. Live arrivals are requested separately and never persisted.
+
+Street searches use a local index adapted from the [Dirección General del Catastro INSPIRE AD dataset](https://www.catastro.hacienda.gob.es/webinspire/index.html) for Santiago de Compostela (15079). To rebuild, install pyproj and run `python scripts/build-addresses.py A.ES.SDGC.AD.15079.zip`. The app uses approximate locations for navigation. Street, stop and landmark queries run locally. Landmark positions use nearby addresses or stops.
 
 Production: https://jacobopastor.github.io/ComposBus/ (main).
 
